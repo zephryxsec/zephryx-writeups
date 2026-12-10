@@ -310,7 +310,9 @@ how you end up with a scary number that means nothing.
   primary source. Do not block on a secondary summary.
 - Alert on any query for `dns.educationportals[.]biz` or `docsportal[.]in`,
   and especially on any successful answer (`NOERROR`), across all customer
-  resolvers.
+  resolvers. The C2 domain part is written as a Sigma rule pair:
+  [DNS query or resolution of the SideCopy ReverseRAT C2 domain](/detections/sidecopy-reverserat-c2-domain-dns/).
+  `docsportal[.]in` is left out of it until I know whether it is attacker-owned.
 
 **Checks for whoever has endpoint access**
 
