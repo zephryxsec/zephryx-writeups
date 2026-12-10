@@ -138,6 +138,7 @@ export const TECHNIQUES: readonly Technique[] = [
   { id: 'T1573.001', name: 'Encrypted Channel: Symmetric Cryptography', tacticId: 'TA0011' },
   { id: 'T1090', name: 'Proxy', tacticId: 'TA0011' },
   { id: 'T1572', name: 'Protocol Tunneling', tacticId: 'TA0011' },
+  { id: 'T1571', name: 'Non-Standard Port', tacticId: 'TA0011' },
 
   /* ---- Exfiltration ---- */
   { id: 'T1041', name: 'Exfiltration Over C2 Channel', tacticId: 'TA0010' },
