@@ -127,9 +127,14 @@ export default function Nav() {
           aria-hidden
         />
       ) : null}
+      {/* The background must switch instantly. Fading it in (transition-all,
+          500ms) left the bar transparent for ~300ms after any scroll or
+          anchor jump, so body text showed straight through the nav. Only the
+          hairline is allowed to ease. Solid while the drawer is open too, so
+          the bar never sits transparent over page content at scrollY 0. */}
       <header
-      className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
-        scrolled
+      className={`fixed inset-x-0 top-0 z-50 transition-[border-color] duration-200 ${
+        scrolled || open
           ? 'border-b border-line/80 bg-void/95 backdrop-blur-xl'
           : 'border-b border-transparent bg-transparent'
       }`}
