@@ -304,8 +304,9 @@ how you end up with a scary number that means nothing.
 **Immediately, no endpoint access needed**
 
 - Alert on any flow to `45.61.157[.]22` and on any traffic on port 5863 from
-  monitored networks. Blocking the IP at the perimeter is worth considering
-  under policy.
+  monitored networks. This is written as a Sigma rule set:
+  [network flows to the SideCopy ReverseRAT C2 address or its exfiltration port](/detections/sidecopy-reverserat-c2-flow/).
+  Blocking the IP at the perimeter is worth considering under policy.
 - Keep `185.174.102[.]54` on a **watch list only** until it shows up in a
   primary source. Do not block on a secondary summary.
 - Alert on any query for `dns.educationportals[.]biz` or `docsportal[.]in`,

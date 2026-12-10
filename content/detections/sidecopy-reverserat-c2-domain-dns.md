@@ -215,8 +215,9 @@ weak. The answer followed by a connection is the case to escalate hard.
   asked, not what.
 - **This rule is blind to DNS over HTTPS or TLS.** A client that resolves
   through its own encrypted resolver never shows up in your DNS logs. The flow
-  side (any traffic to the C2 address, any traffic on port 5863) is the
-  complement, and the investigation's recommendations include both.
+  side is the complement, written up as
+  [its own rule set](/detections/sidecopy-reverserat-c2-flow/): any traffic to
+  the C2 address, and any traffic on port 5863.
 - **An IOC rule has a shelf life.** It catches this domain and this address and
   nothing the actor does next. Keep it as a tripwire with a review date, and
   pair it with behaviour hunts such as `mshta.exe` making network connections,
