@@ -84,9 +84,9 @@ the last 7 days, exported that too, and looked at client, resolver, record
 type, answer status, source port and timing. Public reports were used only to
 pick the indicators, not to decide what the data means.
 
-![Search parameters used for the indicator search: both IPs, all flow sources. The tenant filter is blurred.](/writeups/sidecopy-reverserat-network-hunt/02-search-parameters.png)
+![Search parameters used for the indicator search: both IPs, all flow sources, all monitored customer networks (list withheld).](/writeups/sidecopy-reverserat-network-hunt/02-search-parameters.png)
 
-![Flow search results overview: 95 flows for the two IPs between 23 and 30 September 2026. Customer names and non-C2 addresses are blurred.](/writeups/sidecopy-reverserat-network-hunt/03-flow-results-overview.png)
+![Flow search results overview: 95 flows for the two IPs between 23 and 30 September 2026, top 12 by bytes. Non-C2 addresses are replaced with labels.](/writeups/sidecopy-reverserat-network-hunt/03-flow-results-overview.png)
 
 The flow search returned **95 flows** from multiple customer networks between
 23 and 30 September 2026. Of those, 78 involve `45.61.157[.]22` and 17 involve
@@ -140,7 +140,7 @@ records, no name server, no response location.
 | Query types | A 100, AAAA 34, OTHERS 10, PTR 2, NS 2, MX 1 |
 | Timing | 54 of 80 lookups start on a minute ending in zero. Lookups happen in 23 of 24 hours of the day |
 
-![DNS portal results for the C2 domain: one client, one source port, every response NXDOMAIN. Resolver and customer columns are blurred and the client address replaced with a label.](/writeups/sidecopy-reverserat-network-hunt/04-dns-portal-nxdomain.png)
+![DNS query results for the C2 domain: one client, one source port, every response NXDOMAIN, all through the same resolver.](/writeups/sidecopy-reverserat-network-hunt/04-dns-portal-nxdomain.png)
 
 Is `client-A` an infected machine? I do not think so, and here is why.
 
@@ -205,7 +205,7 @@ hosts and not indicators.
 | peer-10 | 1 | 1 packet, 122 bytes | 25 Sep 01:05 | Single packet from a hosting provider IP |
 | linode-01 | 1 | 14 packets, 2,359 bytes | 24 Sep 08:38 | **Outbound.** The C2 server started SSH to this host |
 
-![Server-side SSH flows from the C2 IP with PSH-ACK flags, packet counts and byte counts. Customer, ASN and peer addresses are replaced with labels.](/writeups/sidecopy-reverserat-network-hunt/05-ssh-sessions-c2.png)
+![Server-side SSH flows from the C2 IP with TCP flags, packet counts and byte counts. Peer addresses are replaced with labels.](/writeups/sidecopy-reverserat-network-hunt/05-ssh-sessions-c2.png)
 
 Two things stand out. First, `peer-01`, `peer-02` and `peer-03` show repeated
 flows over roughly 14 to 24 minutes. Second, on 24 Sep at 08:38 the C2 server
@@ -236,7 +236,7 @@ best peers to check from the endpoint side.
 - **ICMP.** One ICMP flow from the server to an Indian address (`peer-12`) on
   23 Sep.
 
-![Flows to the C2 IP on port 80: the Cloudflare bursts and the 25 Sep request carrying the host name. Customer column blurred.](/writeups/sidecopy-reverserat-network-hunt/07-cloudflare-port80.png)
+![Flows to the C2 IP on port 80: the Cloudflare bursts and the 25 Sep request from the DigitalOcean address.](/writeups/sidecopy-reverserat-network-hunt/07-cloudflare-port80.png)
 
 ## Finding 5: The 40-byte SYNs on port 52869
 
@@ -406,7 +406,11 @@ machines behind a resolver, and I said so in every section where it mattered.
 
 > Customer names, sensor and resolver names, internal tooling, and all
 > monitored-side IP addresses in this post have been removed or replaced with
-> labels, and the screenshots are blurred or relabelled to match. The
+> labels. The screenshots are not raw captures: I re-rendered them in a neutral
+> layout from the original exports so they show the data and not the tool.
+> Every value, count and timestamp is carried over unchanged, and the charts
+> are rebuilt from the original bar positions. Only the layout, column names
+> and identifying fields differ. The
 > published indicators (the C2 IP, domain, port and file names) are public and
 > come from the primary reports. The data window is 23 to 30 September 2026,
 > so treat every count as a snapshot of that week.
