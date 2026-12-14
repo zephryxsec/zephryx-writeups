@@ -29,7 +29,7 @@ export default function Footer() {
           </div>
 
           <nav aria-label="Footer">
-            <h2 className="font-mono text-[10px] tracking-[0.25em] text-ink-faint">CONTENT</h2>
+            <h2 className="font-mono text-[10px] tracking-[0.25em] text-ink-faint">ROUTES</h2>
             <ul className="mt-4 space-y-2.5">
               {routes.map((item) => (
                 <li key={item.href}>
@@ -55,9 +55,7 @@ export default function Footer() {
           </nav>
 
           <nav aria-label="The Zephryx network">
-            <h2 className="font-mono text-[10px] tracking-[0.25em] text-ink-faint">
-              THE ZEPHRYX NETWORK
-            </h2>
+            <h2 className="font-mono text-[10px] tracking-[0.25em] text-ink-faint">NETWORK</h2>
             <ul className="mt-4 space-y-3.5">
               {NETWORK.map((site) => (
                 <li key={site.href}>
