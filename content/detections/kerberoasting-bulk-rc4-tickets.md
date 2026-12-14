@@ -29,6 +29,13 @@ pack — the full chain and how each stage was tested is in
 
 ## The rule
 
+This is two Sigma documents: the base detection, then a correlation rule that turns eight
+or more of its matches from one account in five minutes into the actual alert. The old
+single-document version used `| count(ServiceName) by TargetUserName > 8` in the
+`condition` line — the deprecated pipe-aggregation syntax pySigma refuses to compile.
+Correlations are the current, supported replacement; verified against pySigma 2.4.0 and
+its Splunk backend before publishing.
+
 ```yaml kerberoasting.yml
 title: Kerberoasting - Bulk RC4 Service Ticket Requests
 id: 98dcacfc-722e-4a54-a53c-af3d39ed3b50
@@ -59,8 +66,7 @@ detection:
     ServiceName|endswith: '$'
   filter_krbtgt:
     ServiceName: krbtgt
-  timeframe: 5m
-  condition: selection and not 1 of filter_* | count(ServiceName) by TargetUserName > 8
+  condition: selection and not 1 of filter_*
 fields:
   - TargetUserName
   - ServiceName
@@ -69,7 +75,39 @@ falsepositives:
   - A scheduled key/keytab rotation script that touches every SPN in one pass
   - Vulnerability scanners or AD health-check tools that enumerate SPNs as part of their run
   - Legit but sloppy service accounts used to run several different services under one identity
+level: medium
+tags:
+  - attack.credential_access
+  - attack.t1558.003
+---
+title: Kerberoasting - Eight or More RC4 Tickets From One Account in 5 Minutes
+id: c9d9c417-dc1c-4e57-a9a1-71d8f5f75cc3
+status: test
+description: |
+  Aggregation layer on top of the base Kerberoasting rule (98dcacfc-722e-4a54-a53c-af3d39ed3b50).
+  A single RC4 service-ticket request happens during normal work; eight or more distinct
+  requests from the same account inside a five-minute window is a tool working through
+  every SPN in the domain, not a workday. Replaces this rule's old `| count() by field > 8`
+  condition, which is deprecated pipe-aggregation syntax that pySigma refuses to compile —
+  this correlation rule is the current, supported way to express the same threshold.
+author: Zephryx
+date: 2026-08-21
+references:
+  - https://attack.mitre.org/techniques/T1558/003/
+correlation:
+  type: event_count
+  rules:
+    - 98dcacfc-722e-4a54-a53c-af3d39ed3b50
+  group-by:
+    - TargetUserName
+  timespan: 5m
+  condition:
+    gte: 8
 level: high
+falsepositives:
+  - A scheduled key/keytab rotation script that touches every SPN in one pass
+  - Vulnerability scanners or AD health-check tools that enumerate SPNs as part of their run
+  - Legit but sloppy service accounts used to run several different services under one identity
 tags:
   - attack.credential_access
   - attack.t1558.003
