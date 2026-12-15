@@ -54,8 +54,8 @@ export function buildMetadata({
     },
     twitter: {
       card: 'summary_large_image',
-      site: '@0xZephryx',
-      creator: '@0xZephryx',
+      site: '@zephryxsec',
+      creator: '@zephryxsec',
       title: fullTitle,
       description,
       images: [`${SITE.url}/twitter-image`],

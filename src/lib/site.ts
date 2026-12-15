@@ -37,11 +37,11 @@ export const SITE = {
  * nothing else; duplicating the icon paths here would be copy that drifts.
  */
 export const PROFILES: readonly string[] = [
-  'https://github.com/iamzephryx',
-  'https://x.com/iamzephryx',
-  'https://www.threads.com/@iam.zephryx',
+  'https://github.com/zephryxsec',
+  'https://x.com/zephryxsec',
+  'https://www.threads.com/@zephryx.academy',
   'https://www.linkedin.com/in/zephryx/',
-  'https://medium.com/@0xZephryx',
+  'https://medium.com/@zephryxsec',
   'https://mastodon.social/@zephryx',
   'https://tryhackme.com/p/zephryx',
 ];
