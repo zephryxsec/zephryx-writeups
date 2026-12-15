@@ -75,8 +75,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    site: '@iamzephryx',
-    creator: '@iamzephryx',
+    site: '@zephryxsec',
+    creator: '@zephryxsec',
     title: `${SITE.name} — ${SITE.tagline}`,
     description: SITE.description,
   },
