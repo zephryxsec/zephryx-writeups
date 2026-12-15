@@ -92,5 +92,5 @@ export const FOOTER_LINKS = [
 export const NETWORK = [
   { href: 'https://zephryx.in', label: 'zephryx.in', blurb: 'Portfolio & tooling' },
   { href: 'https://academy.zephryx.in', label: 'academy.zephryx.in', blurb: 'Training' },
-  { href: 'https://security.zephryx.in', label: 'security.zephryx.in', blurb: 'Pentest services' },
+  { href: 'https://services.zephryx.in', label: 'services.zephryx.in', blurb: 'Pentest services' },
 ] as const;
