@@ -22,6 +22,7 @@ const personLd = {
   url: SITE.parentUrl,
   jobTitle: SITE.role,
   knowsAbout: [
+    'Ethical Hacking',
     'Penetration Testing',
     'Active Directory Security',
     'Adversary Emulation',
