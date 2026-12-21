@@ -562,6 +562,11 @@
   color: var(--color-ink-dim);
   font-style: italic;
 }
+.prose-terminal .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+}
 .prose-terminal table {
   width: 100%;
   border-collapse: collapse;
