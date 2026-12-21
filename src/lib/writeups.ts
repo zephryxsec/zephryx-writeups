@@ -3,6 +3,7 @@ import path from 'node:path';
 import matter from 'gray-matter';
 import { Marked } from 'marked';
 import { assertSafeUrl } from './safeUrl';
+import { scrollableTables } from './tables';
 import { anchoredHeadings, type TocEntry } from './toc';
 import { codeBlockActions, type CodeBlock } from './codeblock';
 import { localImageSize } from './imageSize';
@@ -84,7 +85,7 @@ function render(content: string, slug: string): { html: string; toc: TocEntry[] 
     },
   });
 
-  return { html: marked.parse(content) as string, toc };
+  return { html: scrollableTables(marked.parse(content) as string), toc };
 }
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

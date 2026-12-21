@@ -3,6 +3,7 @@ import path from 'node:path';
 import matter from 'gray-matter';
 import { Marked } from 'marked';
 import { assertSafeUrl } from './safeUrl';
+import { scrollableTables } from './tables';
 import { anchoredHeadings, type TocEntry } from './toc';
 import { codeBlockActions, primaryBlock, type CodeBlock } from './codeblock';
 
@@ -77,7 +78,7 @@ function render(
     },
   });
 
-  return { html: marked.parse(content) as string, toc, codeBlocks };
+  return { html: scrollableTables(marked.parse(content) as string), toc, codeBlocks };
 }
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
