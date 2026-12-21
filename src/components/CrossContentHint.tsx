@@ -49,7 +49,7 @@ export default function CrossContentHint({
       }`}
     >
       <p className={matched ? 'text-ink-dim' : 'text-ink-faint'}>
-        <span className="text-red-blood/70"># </span>
+        <span className="text-red-blood"># </span>
         {matched ? (
           <>
             &ldquo;{trimmed}&rdquo; also matches{' '}

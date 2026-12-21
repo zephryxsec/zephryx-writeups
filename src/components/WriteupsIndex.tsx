@@ -66,7 +66,7 @@ export default function WriteupsIndex({
         </div>
 
         <label className="relative flex w-full max-w-xs items-center md:w-64">
-          <span className="pointer-events-none absolute left-3 font-mono text-[13px] text-red-blood/70">
+          <span className="pointer-events-none absolute left-3 font-mono text-[13px] text-red-blood">
             /
           </span>
           <input
@@ -87,7 +87,7 @@ export default function WriteupsIndex({
 
       {/* result count */}
       <p className="mb-6 font-mono text-[11px] text-ink-faint">
-        <span className="text-red-blood/70"># </span>
+        <span className="text-red-blood"># </span>
         {filtered.length} {filtered.length === 1 ? 'entry' : 'entries'}
         {category !== 'All' ? ` in ${category}` : ''}
         {query ? ` matching "${query}"` : ''}

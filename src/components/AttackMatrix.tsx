@@ -167,7 +167,7 @@ export default function AttackMatrix({ coverage }: { coverage: CoverageSummary }
       </div>
 
       <p className="mt-3 font-mono text-[11px] text-ink-faint">
-        <span className="text-red-blood/70">↔ </span>
+        <span className="text-red-blood">↔ </span>
         scroll the board sideways · tap a technique for detail
       </p>
 
@@ -177,7 +177,7 @@ export default function AttackMatrix({ coverage }: { coverage: CoverageSummary }
           <div className="panel clip-corner p-6 sm:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="font-mono text-[11px] tracking-[0.2em] text-red-blood/80">
+                <p className="font-mono text-[11px] tracking-[0.2em] text-red-blood">
                   {selected.id}
                 </p>
                 <h3 className="mt-2 font-mono text-xl font-semibold text-ink">{selected.name}</h3>
@@ -261,7 +261,7 @@ export default function AttackMatrix({ coverage }: { coverage: CoverageSummary }
         ) : (
           <div className="border border-dashed border-line p-6 text-center sm:p-8">
             <p className="font-mono text-[13px] text-ink-faint">
-              <span className="text-red-blood/70">$ </span>
+              <span className="text-red-blood">$ </span>
               select a technique to see the emulation and the rule that answers it
             </p>
           </div>
