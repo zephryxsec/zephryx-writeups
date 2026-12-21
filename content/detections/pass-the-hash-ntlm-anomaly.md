@@ -80,3 +80,12 @@ tags:
   - attack.lateral_movement
   - attack.t1550.002
 ```
+
+## Known limit: this does not yet check the Kerberos baseline
+
+The description talks about an account that normally authenticates with
+Kerberos suddenly showing NTLM. The rule itself only matches any type-3 NTLM
+logon that is not anonymous or a machine account, so it cannot tell the two
+apart and will be noisy on any domain with IP-based SMB access. Treat it as a
+hunting query until it is paired with a per-account NTLM baseline. This has not
+been validated against a lab capture.

@@ -62,6 +62,7 @@ detection:
   selection:
     EventID: 4769
     TicketEncryptionType: '0x17'
+    Status: '0x0'
   filter_machine_accounts:
     ServiceName|endswith: '$'
   filter_krbtgt:
@@ -87,7 +88,7 @@ description: |
   Aggregation layer on top of the base Kerberoasting rule (98dcacfc-722e-4a54-a53c-af3d39ed3b50).
   A single RC4 service-ticket request happens during normal work; eight or more distinct
   requests from the same account inside a five-minute window is a tool working through
-  every SPN in the domain, not a workday. Replaces this rule's old `| count() by field > 8`
+  every SPN in the domain, not a workday. Counts distinct ServiceName values, not raw events, so one service ticket renewed repeatedly cannot trip it. Replaces this rule's old `| count() by field > 8`
   condition, which is deprecated pipe-aggregation syntax that pySigma refuses to compile —
   this correlation rule is the current, supported way to express the same threshold.
 author: Zephryx
@@ -95,13 +96,14 @@ date: 2026-08-21
 references:
   - https://attack.mitre.org/techniques/T1558/003/
 correlation:
-  type: event_count
+  type: value_count
   rules:
     - 98dcacfc-722e-4a54-a53c-af3d39ed3b50
   group-by:
     - TargetUserName
   timespan: 5m
   condition:
+    field: ServiceName
     gte: 8
 level: high
 falsepositives:
@@ -112,3 +114,12 @@ tags:
   - attack.credential_access
   - attack.t1558.003
 ```
+
+## Distinct services, successful requests only
+
+The correlation originally used `event_count`, which counts events. The rule's
+own description says "eight or more *distinct* tickets", and an account renewing
+one service ticket eight times in five minutes is not a Kerberoast. It now uses
+`value_count` on `ServiceName`, so eight different SPNs are required. The base
+rule also requires `Status: 0x0`, so failed requests (unknown SPN, typos) do not
+count towards the threshold.

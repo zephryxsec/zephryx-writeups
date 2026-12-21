@@ -59,9 +59,15 @@ detection:
     ServiceFileName|contains: '\ADMIN$\'
   suspicious_name:
     ServiceName|contains:
-      - 'PSEXEC'
+      - 'PSEXESVC'
       - 'PAExec'
-  condition: selection and (suspicious_path or suspicious_name)
+      - 'RemCom'
+      - 'csexec'
+  suspicious_smbexec:
+    ServiceFileName|contains|all:
+      - '%COMSPEC%'
+      - '/c'
+  condition: selection and (suspicious_path or suspicious_name or suspicious_smbexec)
 falsepositives:
   - Your own IT team's actual PsExec usage, SCCM package delivery, and similar legitimate remote-admin tooling. Build the known-good service name list for your environment first, this rule is only as good as that exclusion list.
 level: high
@@ -70,3 +76,23 @@ tags:
   - attack.execution
   - attack.t1021.002
 ```
+
+## What this rule matches, and what it does not
+
+An earlier version of this rule matched the service name `PSEXEC`. The stock
+PsExec service is called `PSEXESVC`, which does not contain that string, so the
+rule would not have fired on the tool it is named after. It now matches the
+real names: `PSEXESVC`, `PAExec`, `RemCom` and `csexec`.
+
+Three limits you should know before trusting a quiet result:
+
+- **The `ADMIN$` path branch is narrow.** Windows usually records the service
+  binary as a local path such as `%SystemRoot%\name.exe`, not the UNC path, so
+  `\ADMIN$\` only matches tools that register it that way.
+- **The `%COMSPEC%` branch targets smbexec-style tools**, which run a command
+  line through the service instead of dropping a binary. It comes from public
+  tool documentation and has not been checked against a capture from this lab.
+- **Renamed or random service names are not matched.** Impacket's `psexec.py`
+  picks a random name, so it is only caught by the path or command-line
+  branches. Build the known-good service list for your environment and alert
+  on what falls outside it if you need that coverage.

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import { PROFILES, SITE } from '@/lib/site';
+import { clampDescription } from '@/lib/metadata';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import Backdrop from '@/components/Backdrop';
@@ -48,10 +49,10 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: `${SITE.name} — ${SITE.tagline}`,
+    default: `${SITE.name} — Writeups & Sigma detections`,
     template: `%s — ${SITE.name}`,
   },
-  description: SITE.description,
+  description: clampDescription(SITE.description),
   applicationName: SITE.name,
   authors: [{ name: SITE.parentName, url: SITE.parentUrl }],
   creator: SITE.parentName,
@@ -72,14 +73,14 @@ export const metadata: Metadata = {
     url: SITE.url,
     siteName: SITE.name,
     title: `${SITE.name} — ${SITE.tagline}`,
-    description: SITE.description,
+    description: clampDescription(SITE.description),
   },
   twitter: {
     card: 'summary_large_image',
     site: '@zephryxsec',
     creator: '@zephryxsec',
     title: `${SITE.name} — ${SITE.tagline}`,
-    description: SITE.description,
+    description: clampDescription(SITE.description),
   },
   robots: {
     index: true,

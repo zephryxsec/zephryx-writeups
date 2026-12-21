@@ -69,3 +69,13 @@ tags:
   - attack.credential_access
   - attack.t1558.001
 ```
+
+## Known limit: the premise needs lab validation
+
+A 4769 event with `ServiceName: krbtgt` is a ticket-granting-ticket request
+(renewal or cross-realm referral). A forged ticket used to reach an ordinary
+service is normally logged as a 4769 for *that* service, so this rule may not
+see a golden ticket at all, and RC4 inter-realm trust tickets could trigger it
+in multi-domain forests. A sturdier signal is a service-ticket or logon event
+with no matching earlier 4768 for the same account. Do not rely on this rule
+until it has been tested against a real forged ticket.
