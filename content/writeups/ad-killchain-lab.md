@@ -1,5 +1,6 @@
 ---
 title: 'Building Detections for a Full AD Kill Chain, Not Just One Technique'
+seoTitle: 'Detections for a Full AD Kill Chain'
 date: '2026-08-21'
 category: 'Detection'
 difficulty: 'Hard'

@@ -16,6 +16,8 @@ const CONTENT_DIR = path.join(process.cwd(), 'content', 'writeups');
 export type Writeup = {
   slug: string;
   title: string;
+  /** Short <title>/OG title (aim for <= 42 chars); the page heading keeps `title`. */
+  seoTitle?: string;
   date: string;
   category: 'CTF' | 'Research' | 'Detection' | 'Tradecraft';
   difficulty: 'Easy' | 'Medium' | 'Hard' | 'Insane';
@@ -111,6 +113,7 @@ function readAll(): Writeup[] {
       return {
         slug,
         title: String(data.title ?? slug),
+        seoTitle: data.seoTitle ? String(data.seoTitle) : undefined,
         date: String(data.date ?? '1970-01-01'),
         category: (data.category ?? 'Research') as Writeup['category'],
         difficulty: (data.difficulty ?? 'Medium') as Writeup['difficulty'],

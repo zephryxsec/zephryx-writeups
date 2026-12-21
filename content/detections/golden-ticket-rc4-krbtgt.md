@@ -1,5 +1,6 @@
 ---
 title: 'Possible Golden Ticket - RC4 Service Ticket Issued Against krbtgt'
+seoTitle: 'Possible Golden Ticket: RC4 krbtgt Ticket'
 ruleId: 'ZPX-D017'
 date: '2026-08-21'
 techniques: ['T1558.001']

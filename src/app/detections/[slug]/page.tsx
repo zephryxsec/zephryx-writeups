@@ -28,7 +28,7 @@ export async function generateMetadata({
   const d = getDetection(slug);
   if (!d) return { title: 'Not found' };
   return buildMetadata({
-    title: d.title,
+    title: d.seoTitle ?? d.title,
     description: d.excerpt,
     path: `/detections/${d.slug}/`,
     type: 'article',
