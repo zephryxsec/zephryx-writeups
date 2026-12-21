@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import { Marked } from 'marked';
+import { assertSafeUrl } from './safeUrl';
 import { anchoredHeadings, type TocEntry } from './toc';
 import { codeBlockActions, type CodeBlock } from './codeblock';
 import { localImageSize } from './imageSize';
@@ -55,6 +56,12 @@ function render(content: string, slug: string): { html: string; toc: TocEntry[] 
   const codeBlocks: CodeBlock[] = [];
 
   const marked = new Marked({ gfm: true, breaks: false });
+  marked.use({
+    // Reject script-capable URLs at build time rather than render them.
+    walkTokens(token) {
+      if (token.type === 'link' || token.type === 'image') assertSafeUrl(token.href, `content/writeups/${slug}.md`);
+    },
+  });
   marked.use({
     renderer: {
       html: () => '',
