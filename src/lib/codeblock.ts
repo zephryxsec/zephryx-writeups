@@ -127,7 +127,7 @@ export function codeBlockActions(
       (downloadable ? action('download', 'download', 'Download') : '') +
       `</span>` +
       `</figcaption>` +
-      `<pre><code${language ? ` class="language-${escapeHtml(language)}"` : ''}>` +
+      `<pre tabindex="0"><code${language ? ` class="language-${escapeHtml(language)}"` : ''}>` +
       `${escapeHtml(code)}</code></pre>` +
       `</figure>\n`
     );
