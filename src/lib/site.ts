@@ -39,7 +39,7 @@ export const SITE = {
 export const PROFILES: readonly string[] = [
   'https://github.com/zephryxsec',
   'https://x.com/zephryxsec',
-  'https://www.threads.com/@zephryx.academy',
+  'https://www.instagram.com/zephryx.sec',
   'https://www.linkedin.com/in/zephryx/',
   'https://medium.com/@zephryxsec',
   'https://mastodon.social/@zephryx',
