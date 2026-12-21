@@ -35,7 +35,7 @@ export default function ErrorScreen({
           {code}
         </h1>
 
-        <p className="mt-2 font-mono text-sm uppercase tracking-[0.4em] text-red-blood/80">
+        <p className="mt-2 font-mono text-sm uppercase tracking-[0.4em] text-red-blood">
           {status}
         </p>
 

@@ -145,7 +145,7 @@ export default function SearchExplorer({
       {suggestions.length > 0 ? (
         <div className="mt-5 flex flex-wrap items-center gap-2 font-mono text-[11px]">
           <span className="text-ink-faint">
-            <span className="text-red-blood/70"># </span>
+            <span className="text-red-blood"># </span>
             {searching ? 'try also' : 'terms that hit more than one shelf'}
           </span>
           {suggestions.map((term) => (
@@ -163,7 +163,7 @@ export default function SearchExplorer({
 
       {/* ----------------------------- summary ----------------------------- */}
       <p className="mt-8 mb-6 font-mono text-[11px] text-ink-faint">
-        <span className="text-red-blood/70"># </span>
+        <span className="text-red-blood"># </span>
         {visible.length} {visible.length === 1 ? 'result' : 'results'}
         {searching ? ` matching "${query.trim()}"` : ' across all content'}
         {filter === 'all' && hits.length > 0

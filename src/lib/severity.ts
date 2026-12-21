@@ -10,7 +10,7 @@ import type { RuleStatus, Severity } from './detections';
 
 export const SEVERITY_STYLE: Record<Severity, string> = {
   critical: 'border-red-deep bg-red-ash/30 text-red-blood',
-  high: 'border-red-deep/50 bg-red-ash/15 text-red-blood/90',
+  high: 'border-red-deep/50 bg-red-ash/15 text-red-blood',
   medium: 'border-warn/40 bg-warn/10 text-warn',
   low: 'border-line text-ink-faint',
   informational: 'border-line text-ink-faint',

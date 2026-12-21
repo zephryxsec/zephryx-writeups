@@ -97,7 +97,7 @@ export default function DetectionsPage() {
       <section className="relative mx-auto max-w-6xl px-5 pb-24 sm:px-8">
         <Reveal>
           <div className="panel clip-corner p-8">
-            <h2 className="font-mono text-sm font-semibold tracking-[0.2em] text-red-blood/80">
+            <h2 className="font-mono text-sm font-semibold tracking-[0.2em] text-red-blood">
               // BEFORE YOU ACTUALLY DEPLOY THESE
             </h2>
             <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-dim">

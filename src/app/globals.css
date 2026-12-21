@@ -14,13 +14,13 @@
   --color-line-hot: #3a1520;
 
   --color-red-blood: #ff2d4b;
-  --color-red-core: #e6153a;
+  --color-red-core: #ec1a40;
   --color-red-deep: #8f0d24;
   --color-red-ash: #4a0a17;
 
   --color-ink: #e8ebef;
   --color-ink-dim: #98a1af;
-  --color-ink-faint: #5c6675;
+  --color-ink-faint: #768396;
 
   --color-signal: #29d391;
   --color-warn: #ffb020;
@@ -70,7 +70,14 @@
   --color-ink-dim: #4b5563;
   /* Darker than the dark-theme equivalent so small muted labels still clear
      WCAG AA (4.5:1) against the light page background. */
-  --color-ink-faint: #656d7a;
+  --color-ink-faint: #5b636e;
+  /* Accent and status colours are tuned for the dark backdrop and fall to
+     1.7-3.4:1 on light surfaces, so the light theme gets AA-passing variants. */
+  --color-red-ash: #efd2d8;
+  --color-red-blood: #b01e34;
+  --color-red-core: #cf112d;
+  --color-signal: #16704d;
+  --color-warn: #7a5410;
 
   --backdrop-vignette-mid: rgba(120, 110, 108, 0.08);
   --backdrop-vignette-edge: rgba(90, 82, 80, 0.18);
@@ -93,7 +100,7 @@
   --color-line-hot: #3a1520;
   --color-ink: #e8ebef;
   --color-ink-dim: #98a1af;
-  --color-ink-faint: #5c6675;
+  --color-ink-faint: #768396;
   color-scheme: dark;
 }
 

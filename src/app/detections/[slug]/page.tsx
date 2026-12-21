@@ -111,7 +111,7 @@ export default async function DetectionPage({ params }: { params: Promise<Params
                     rel="noopener noreferrer"
                     className="group border border-line px-2.5 py-1.5 font-mono text-[11px] text-ink-dim transition-colors hover:border-red-deep/70 hover:text-red-blood"
                   >
-                    <span className="text-red-blood/80">{t}</span>
+                    <span className="text-red-blood">{t}</span>
                     <span className="ml-2 text-ink-faint group-hover:text-ink-dim">
                       {techniqueName(t)}
                     </span>

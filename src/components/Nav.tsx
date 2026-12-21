@@ -174,11 +174,11 @@ export default function Nav() {
                 >
                   {item.label}
                   {item.external ? (
-                    <ExternalGlyph className="text-ink-faint/70 group-hover:text-red-blood/70" />
+                    <ExternalGlyph className="text-ink-faint/70 group-hover:text-red-blood" />
                   ) : null}
                   <span
                     className={`text-[10px] transition-colors duration-300 ${
-                      active ? 'text-red-blood/70' : 'text-ink-faint/60 group-hover:text-red-blood/60'
+                      active ? 'text-red-blood' : 'text-ink-faint/60 group-hover:text-red-blood'
                     }`}
                     aria-hidden
                   >

@@ -14,7 +14,7 @@ export default function SectionHeading({
   return (
     <div className="mb-12">
       <div className="mb-3 flex items-center gap-3">
-        <span className="font-mono text-[11px] tracking-[0.35em] text-red-blood/80">{index}</span>
+        <span className="font-mono text-[11px] tracking-[0.35em] text-red-blood">{index}</span>
         <span className="h-px flex-1 bg-gradient-to-r from-red-deep/60 via-line to-transparent" />
       </div>
       <h2 className="font-mono text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
