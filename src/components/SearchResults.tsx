@@ -119,10 +119,14 @@ export default function SearchResults({
   terms: readonly string[];
 }) {
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      {hits.map((hit) => (
-        <HitCard key={hit.doc.id} hit={hit} terms={terms} />
-      ))}
-    </div>
+    <>
+      {/* Each card title is an h3; without an h2 above them the page jumps h1 to h3. */}
+      <h2 className="sr-only">Results</h2>
+      <div className="grid gap-5 md:grid-cols-2">
+        {hits.map((hit) => (
+          <HitCard key={hit.doc.id} hit={hit} terms={terms} />
+        ))}
+      </div>
+    </>
   );
 }
