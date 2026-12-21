@@ -1,5 +1,6 @@
 ---
 title: 'How I Investigated a Real Password Spray Attack on a Firewall Admin Login'
+seoTitle: 'Investigating a FortiGate Password Spray'
 date: '2026-08-16'
 category: 'Detection'
 difficulty: 'Medium'

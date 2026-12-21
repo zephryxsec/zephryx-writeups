@@ -19,6 +19,8 @@ export type RuleStatus = (typeof RULE_STATUSES)[number];
 export type Detection = {
   slug: string;
   title: string;
+  /** Short <title>/OG title (aim for <= 42 chars); the page heading keeps `title`. */
+  seoTitle?: string;
   /** Human-facing rule identifier, e.g. ZPX-D001. */
   ruleId: string;
   date: string;
@@ -113,6 +115,7 @@ function readAll(): Detection[] {
       return {
         slug,
         title: String(data.title ?? slug),
+        seoTitle: data.seoTitle ? String(data.seoTitle) : undefined,
         ruleId: String(data.ruleId ?? slug.toUpperCase()),
         date: String(data.date ?? '1970-01-01'),
         techniques,

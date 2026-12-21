@@ -1,5 +1,6 @@
 ---
 title: 'Possible Pass-the-Hash - NTLM Logon Where Kerberos Is Expected'
+seoTitle: 'Possible Pass-the-Hash: NTLM Logon'
 ruleId: 'ZPX-D013'
 date: '2026-08-21'
 techniques: ['T1550.002']

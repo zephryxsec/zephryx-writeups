@@ -1,5 +1,6 @@
 ---
 title: 'Process Spawned by WmiPrvSE.exe (Possible WMI Lateral Movement)'
+seoTitle: 'Process Spawned by WmiPrvSE.exe'
 ruleId: 'ZPX-D015'
 date: '2026-08-21'
 techniques: ['T1047']

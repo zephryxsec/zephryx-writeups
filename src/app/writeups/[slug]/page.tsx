@@ -26,7 +26,7 @@ export async function generateMetadata({
   const w = getWriteup(slug);
   if (!w) return { title: 'Not found' };
   return buildMetadata({
-    title: w.title,
+    title: w.seoTitle ?? w.title,
     description: w.excerpt,
     path: `/writeups/${w.slug}/`,
     type: 'article',

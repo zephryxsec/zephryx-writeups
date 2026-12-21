@@ -1,5 +1,6 @@
 ---
 title: 'Hunting SideCopy ReverseRAT in Network Telemetry: Flows, DNS, and What Was Not There'
+seoTitle: 'Hunting SideCopy ReverseRAT in Flows & DNS'
 date: '2026-12-10'
 category: 'Research'
 difficulty: 'Medium'

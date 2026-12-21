@@ -1,5 +1,6 @@
 ---
 title: 'Kerberoasting - Bulk RC4 Service Ticket Requests'
+seoTitle: 'Kerberoasting: Bulk RC4 Ticket Requests'
 ruleId: 'ZPX-D011'
 date: '2026-08-21'
 techniques: ['T1558.003']

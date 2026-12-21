@@ -1,5 +1,6 @@
 ---
 title: 'Network Flows To the SideCopy ReverseRAT C2 Address or Its Exfiltration Port'
+seoTitle: 'SideCopy ReverseRAT C2 Flows'
 ruleId: 'ZPX-D019'
 date: '2026-12-10'
 techniques: ['T1573.001', 'T1041', 'T1571']

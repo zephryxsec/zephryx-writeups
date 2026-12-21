@@ -1,5 +1,6 @@
 ---
 title: 'DNS Query or Resolution of the SideCopy ReverseRAT C2 Domain'
+seoTitle: 'SideCopy ReverseRAT C2 Domain in DNS'
 ruleId: 'ZPX-D018'
 date: '2026-12-10'
 techniques: ['T1573.001', 'T1041']

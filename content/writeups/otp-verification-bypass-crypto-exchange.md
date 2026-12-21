@@ -1,5 +1,6 @@
 ---
 title: 'Broken Access Control: Bypassing OTP Verification on a Crypto Exchange'
+seoTitle: 'OTP Bypass on a Crypto Exchange'
 date: '2026-08-09'
 category: 'Tradecraft'
 difficulty: 'Medium'

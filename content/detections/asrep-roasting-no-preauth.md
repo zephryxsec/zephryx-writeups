@@ -1,5 +1,6 @@
 ---
 title: 'AS-REP Roasting - TGT Requested Without Pre-Authentication'
+seoTitle: 'AS-REP Roasting: No Pre-Auth TGT Request'
 ruleId: 'ZPX-D012'
 date: '2026-08-21'
 techniques: ['T1558.004']

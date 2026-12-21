@@ -1,5 +1,6 @@
 ---
 title: 'Directory Replication Requested From a Non-DC Source (DCSync)'
+seoTitle: 'DCSync: Replication From a Non-DC'
 ruleId: 'ZPX-D016'
 date: '2026-08-21'
 techniques: ['T1003.006']

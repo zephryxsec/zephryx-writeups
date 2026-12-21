@@ -1,5 +1,6 @@
 ---
 title: 'Suspicious Remote Service Installation (PsExec-Style Lateral Movement)'
+seoTitle: 'PsExec-Style Remote Service Install'
 ruleId: 'ZPX-D014'
 date: '2026-08-21'
 techniques: ['T1021.002']

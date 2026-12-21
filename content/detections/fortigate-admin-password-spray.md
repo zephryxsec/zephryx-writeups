@@ -1,5 +1,6 @@
 ---
 title: 'FortiGate Admin Password Spray From Rotating Source IPs'
+seoTitle: 'FortiGate Admin Password Spray Detection'
 ruleId: 'ZPX-D010'
 date: '2026-08-16'
 techniques: ['T1110.003', 'T1133']
