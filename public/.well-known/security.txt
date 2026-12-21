@@ -1,0 +1,12 @@
+# writeups.zephryx.in — vulnerability disclosure contact (RFC 9116)
+#
+# Full policy, scope and safe-harbour terms: https://zephryx.in/security/
+
+Contact: mailto:services@zephryx.in
+Contact: https://zephryx.in/handshake/
+Expires: 2027-08-09T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://writeups.zephryx.in/.well-known/security.txt
+Policy: https://zephryx.in/security/
+
+# MAINTENANCE: Expires is required by RFC 9116; roll it forward at least annually.
