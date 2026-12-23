@@ -19,7 +19,7 @@ files on a CDN.
 | [zephryx.in](https://zephryx.in) | Portfolio, tooling & CVEs, contact |
 | **writeups.zephryx.in** | Research: writeups, detections, ATT&CK board |
 | [academy.zephryx.in](https://academy.zephryx.in) | Training & cheatsheets |
-| [security.zephryx.in](https://security.zephryx.in) | Penetration testing services |
+| [services.zephryx.in](https://services.zephryx.in) | Penetration testing services |
 
 Each deploys as its own Worker so a bad push to one can't take the others
 down.
