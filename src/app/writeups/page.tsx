@@ -8,7 +8,7 @@ import { buildMetadata } from '@/lib/metadata';
 export const metadata: Metadata = buildMetadata({
   title: 'writeups',
   description:
-    "CTF boxes, real engagements written up with the boring parts still in, and whatever detection work came out of them afterward.",
+    "CTF boxes, bug bounty and real SOC investigations written up with the boring parts still in, and whatever detection work came out of them afterward.",
   path: '/writeups/',
 });
 

@@ -29,7 +29,7 @@ export default function HomePage() {
       title: 'Writeups',
       count: writeups.length,
       unit: writeups.length === 1 ? 'published' : 'published',
-      body: "CTF boxes and real engagements, written up with the dead ends still in — the wrong turns are usually the part worth reading.",
+      body: "CTF boxes, bug bounty and real SOC investigations, written up with the dead ends still in — the wrong turns are usually the part worth reading.",
     },
     {
       href: '/detections/',

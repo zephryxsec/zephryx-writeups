@@ -3,7 +3,7 @@
 The research half of [Zephryx](https://zephryx.in) — served at
 **[writeups.zephryx.in](https://writeups.zephryx.in)**.
 
-- **Writeups** — CTF boxes and real engagements, dead ends included.
+- **Writeups** — CTF boxes, bug bounty and real SOC investigations, dead ends included.
 - **Detections** — the Sigma rules that came out of them, with tuning notes.
 - **ATT&CK board** — which emulated techniques actually have a rule yet.
 - **Search** — one box across every collection.
