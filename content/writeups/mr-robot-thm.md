@@ -23,11 +23,11 @@ is stuck on the same box.
 Before anything else, I went to the TryHackMe access page and connected to
 their network so my machine could actually reach the target box.
 
-![Connected to the TryHackMe network.](/writeups/mr-robot-thm/02-thm-connected.png)
+![The TryHackMe access page with the VPN options.](/writeups/mr-robot-thm/02-thm-connected.png)
 
-![Mr. Robot room overview on TryHackMe.](/writeups/mr-robot-thm/03-room-a.png)
+![Starting the OpenVPN connection.](/writeups/mr-robot-thm/03-room-a.png)
 
-![Mr. Robot room, second view.](/writeups/mr-robot-thm/04-room-b.png)
+![VPN connected: Initialization Sequence Completed.](/writeups/mr-robot-thm/04-room-b.png)
 
 There are 3 keys/flags to find in this box, and this writeup covers all
 three of them.
@@ -264,13 +264,13 @@ https://github.com/pentestmonkey/php-reverse-shell
 
 ![Copying the PHP reverse shell code from GitHub.](/writeups/mr-robot-thm/24-php-shell-copy.png)
 
-![Editing the shell code before pasting it into WordPress.](/writeups/mr-robot-thm/25-shell-edit.png)
+![My VPN address on tun0, which the shell needs to call back to.](/writeups/mr-robot-thm/25-shell-edit.png)
 
 Before pasting it in, I updated the `$ip` and `$port` variables in the
 script to point back to my own machine and the port I was going to listen
 on:
 
-![Reviewing the shell script with IP and port updated.](/writeups/mr-robot-thm/26-nc-listener.png)
+![Netcat listening on port 9001.](/writeups/mr-robot-thm/26-nc-listener.png)
 
 I picked the `404.php` template to paste the shell into, since that's the
 page that loads whenever someone hits a URL that doesn't exist on the
