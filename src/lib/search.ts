@@ -8,8 +8,8 @@
  * and never needs a search backend.
  */
 
-import { getAllWriteups } from './writeups';
-import { getAllDetections } from './detections';
+import { getAllSlugs, getAllWriteups, getWriteup } from './writeups';
+import { getAllDetectionSlugs, getAllDetections, getDetection } from './detections';
 import { techniqueName } from './attack';
 import { SEARCH_KINDS, type SearchDoc, type SearchKind, type LoopLink } from './searchTypes';
 
@@ -107,6 +107,34 @@ export function getSearchIndex(): SearchDoc[] {
   ];
 
   return docs.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+/** Rendered article HTML → the plain text a reader sees, minus button labels. */
+function plainText(html: string): string {
+  return html
+    .replace(/<figcaption class="code-block__bar">[\s\S]*?<\/figcaption>/g, ' ')
+    .replace(/<a [^>]*data-zoom[^>]*>[\s\S]*?<\/a>/g, ' ')
+    .replace(/<a class="[^"]*anchor[^"]*"[^>]*>[\s\S]*?<\/a>/g, ' ')
+    .replace(/<\/?(?:p|h[1-6]|li|ul|ol|pre|figure|figcaption|blockquote|table|tr|t[dh]|br|hr)\b[^>]*>/g, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Article text keyed by SearchDoc id. Published as /search-text.json. */
+export function getSearchText(): Record<string, string> {
+  return Object.fromEntries([
+    ...getAllSlugs().map((slug) => [`writeup:${slug}`, plainText(getWriteup(slug)?.html ?? '')]),
+    ...getAllDetectionSlugs().map((slug) => [
+      `detection:${slug}`,
+      plainText(getDetection(slug)?.html ?? ''),
+    ]),
+  ]);
 }
 
 /**

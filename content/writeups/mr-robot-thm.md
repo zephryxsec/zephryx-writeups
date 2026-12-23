@@ -23,11 +23,11 @@ is stuck on the same box.
 Before anything else, I went to the TryHackMe access page and connected to
 their network so my machine could actually reach the target box.
 
-![Connected to the TryHackMe network.](/writeups/mr-robot-thm/02-thm-connected.png)
+![The TryHackMe access page with the VPN options.](/writeups/mr-robot-thm/02-thm-connected.png)
 
-![Mr. Robot room overview on TryHackMe.](/writeups/mr-robot-thm/03-room-a.png)
+![Starting the OpenVPN connection.](/writeups/mr-robot-thm/03-room-a.png)
 
-![Mr. Robot room, second view.](/writeups/mr-robot-thm/04-room-b.png)
+![VPN connected: Initialization Sequence Completed.](/writeups/mr-robot-thm/04-room-b.png)
 
 There are 3 keys/flags to find in this box, and this writeup covers all
 three of them.
@@ -140,8 +140,8 @@ And that's key number 1, done. One down, two to go.
 ## Trying the WordPress login
 
 I found the `/wp-login` page and went there. Just to see how the login form
-behaves, I typed in some random creds — `admin` / `admin` — and captured
-the request in Burp to see exactly what it was sending.
+behaves, I typed in some random creds — `admin` / `admin` — and opened
+the request in the browser's developer tools to see exactly what it was sending.
 
 ![The WordPress login form.](/writeups/mr-robot-thm/14-wp-login.png)
 
@@ -264,17 +264,21 @@ https://github.com/pentestmonkey/php-reverse-shell
 
 ![Copying the PHP reverse shell code from GitHub.](/writeups/mr-robot-thm/24-php-shell-copy.png)
 
-![Editing the shell code before pasting it into WordPress.](/writeups/mr-robot-thm/25-shell-edit.png)
+![My VPN address on tun0, which the shell needs to call back to.](/writeups/mr-robot-thm/25-shell-edit.png)
 
 Before pasting it in, I updated the `$ip` and `$port` variables in the
 script to point back to my own machine and the port I was going to listen
-on:
-
-![Reviewing the shell script with IP and port updated.](/writeups/mr-robot-thm/26-nc-listener.png)
+on.
 
 I picked the `404.php` template to paste the shell into, since that's the
 page that loads whenever someone hits a URL that doesn't exist on the
 site — an easy trigger.
+
+![The edited shell inside the 404 template file.](/writeups/mr-robot-thm/27-404-template.png)
+
+> Careful: there is a typo in that screenshot. It says `192.168.160.102`, but my
+> `tun0` address is `192.168.166.102`. The shell only connects back if `$ip` is
+> your own `tun0` address, so check yours before saving.
 
 Before saving the template, I started a netcat listener on my own machine
 to catch the incoming connection:
@@ -283,7 +287,7 @@ to catch the incoming connection:
 nc -lvnp 9001
 ```
 
-![The edited shell inside the 404 template file.](/writeups/mr-robot-thm/27-404-template.png)
+![Netcat listening on port 9001.](/writeups/mr-robot-thm/26-nc-listener.png)
 
 With the listener running and the shell saved inside the 404 template, all
 that's left is to visit any URL on the target that doesn't exist, so that

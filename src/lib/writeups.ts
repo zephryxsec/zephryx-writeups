@@ -75,7 +75,14 @@ function render(content: string, slug: string): { html: string; toc: TocEntry[] 
         const caption = safeText ? `<figcaption>${safeText}</figcaption>` : '';
         const size = localImageSize(href);
         const dims = size ? ` width="${size.width}" height="${size.height}"` : '';
-        return `<figure><img src="${escapeHtml(href)}" alt="${safeText}"${dims} loading="lazy" />${caption}</figure>`;
+        const src = escapeHtml(href);
+        // A plain link to the image file, so it still opens without JavaScript;
+        // ProseBody upgrades it to the in-page viewer.
+        return (
+          `<figure><a class="zoom" href="${src}" data-zoom aria-label="Enlarge image${safeText ? `: ${safeText}` : ''}">` +
+          `<img src="${src}" alt="${safeText}"${dims} loading="lazy" />` +
+          `<span class="zoom__hint" aria-hidden="true">tap to enlarge</span></a>${caption}</figure>`
+        );
       },
       heading: anchoredHeadings(toc),
       // Commands and payloads here are meant to be lifted, so every block gets

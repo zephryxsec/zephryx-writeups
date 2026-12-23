@@ -48,6 +48,11 @@ export type SearchDoc = {
    */
   facets: string[];
   loop: LoopLink[];
+  /**
+   * The article itself as plain text. Not part of the index pages ship with:
+   * the browser merges it in from /search-text.json (see useFullText.ts).
+   */
+  body?: string;
 };
 
 /** Matches the cap the section search boxes already enforce on their inputs. */
@@ -84,7 +89,32 @@ function fieldsOf(doc: SearchDoc): Field[] {
   ].map((f) => ({ ...f, text: f.text.toLowerCase() }));
 }
 
+/** Below every metadata field: a passing mention never outranks a subject. */
+const BODY_WEIGHT = 0.5;
+
 const isWordChar = (c: string | undefined) => c !== undefined && /[a-z0-9]/.test(c);
+
+/**
+ * First place a term starts a word, or -1. Long prose contains almost any short
+ * string somewhere ("ad" in "read"), so body text only matches at word starts.
+ */
+function wordStart(text: string, term: string): number {
+  let at = text.indexOf(term);
+  while (at > 0 && isWordChar(text[at - 1]) && isWordChar(term[0])) at = text.indexOf(term, at + 1);
+  return at;
+}
+
+const SNIPPET_BEFORE = 60;
+const SNIPPET_AFTER = 120;
+
+/** The passage around a body match, trimmed to whole words. */
+function snippetAt(body: string, at: number): string {
+  let start = Math.max(0, at - SNIPPET_BEFORE);
+  let end = Math.min(body.length, at + SNIPPET_AFTER);
+  if (start > 0) start = Math.min(at, body.indexOf(' ', start) + 1);
+  if (end < body.length) end = Math.max(at + 1, body.lastIndexOf(' ', end));
+  return `${start > 0 ? '… ' : ''}${body.slice(start, end)}${end < body.length ? ' …' : ''}`;
+}
 
 /**
  * Score one document. Every term must land somewhere (AND semantics) — with a
@@ -92,9 +122,14 @@ const isWordChar = (c: string | undefined) => c !== undefined && /[a-z0-9]/.test
  * Each term contributes its single best field hit, so a word repeated across
  * tags and excerpt cannot outrank a genuine title match.
  */
-function scoreDoc(doc: SearchDoc, terms: string[]): number | null {
+function scoreDoc(
+  doc: SearchDoc,
+  terms: string[],
+): { score: number; snippet: string | null } | null {
   const fields = fieldsOf(doc);
+  const body = doc.body?.toLowerCase() ?? '';
   let total = 0;
+  let snippet: string | null = null;
 
   for (const term of terms) {
     let best = 0;
@@ -107,16 +142,24 @@ function scoreDoc(doc: SearchDoc, terms: string[]): number | null {
       const score = boundary ? field.weight * 1.5 : field.weight;
       if (score > best) best = score;
     }
-    if (best === 0) return null;
+    if (best === 0) {
+      const at = wordStart(body, term);
+      if (at < 0) return null;
+      best = BODY_WEIGHT;
+      // Nothing else on the card explains this match, so show where it is.
+      snippet ??= snippetAt(doc.body ?? '', at);
+    }
     total += best;
   }
 
-  return total;
+  return { score: total, snippet };
 }
 
 export type SearchHit = {
   doc: SearchDoc;
   score: number;
+  /** Passage that matched, when a term was only found in the article text. */
+  snippet: string | null;
 };
 
 /**
@@ -129,13 +172,13 @@ export function search(docs: readonly SearchDoc[], query: string): SearchHit[] {
   if (terms.length === 0) {
     return [...docs]
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-      .map((doc) => ({ doc, score: 0 }));
+      .map((doc) => ({ doc, score: 0, snippet: null }));
   }
 
   const hits: SearchHit[] = [];
   for (const doc of docs) {
-    const score = scoreDoc(doc, terms);
-    if (score !== null) hits.push({ doc, score });
+    const match = scoreDoc(doc, terms);
+    if (match) hits.push({ doc, ...match });
   }
 
   // Relevance first, then recency, then id — a stable order across renders.

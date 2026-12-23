@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { copyText, downloadText } from '@/lib/browser';
+import ImageViewer, { type ViewerImage } from './ImageViewer';
 
 /** How long a button holds its "copied" / "saved" state before reverting. */
 const RESET_MS = 2200;
@@ -17,6 +18,11 @@ const RESET_MS = 2200;
 export default function ProseBody({ html }: { html: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [interactive, setInteractive] = useState(false);
+  const [image, setImage] = useState<ViewerImage | null>(null);
+  // Stable object: React re-parses the whole article whenever this prop's
+  // identity changes, which would drop focus and reload every node.
+  const markup = useMemo(() => ({ __html: html }), [html]);
+  const closeImage = useCallback(() => setImage(null), []);
 
   useEffect(() => {
     const root = ref.current;
@@ -58,6 +64,23 @@ export default function ProseBody({ html }: { html: string }) {
 
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element | null;
+
+      // Ctrl/⌘/Shift-click keeps its normal "open the file" meaning.
+      const zoom = target?.closest<HTMLAnchorElement>('a[data-zoom]');
+      const img = zoom?.querySelector('img');
+      if (zoom && img && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        // A tap doesn't focus a link everywhere; the dialog hands focus back here.
+        zoom.focus({ preventScroll: true });
+        setImage({
+          src: zoom.href,
+          alt: img.alt,
+          width: Number(img.getAttribute('width')) || img.naturalWidth,
+          height: Number(img.getAttribute('height')) || img.naturalHeight,
+        });
+        return;
+      }
+
       const button = target?.closest<HTMLButtonElement>('[data-code-action]');
       if (!button) return;
 
@@ -102,10 +125,13 @@ export default function ProseBody({ html }: { html: string }) {
       author-controlled markup, so injecting it here carries no stored-XSS
       surface.
     */
-    <div
-      ref={ref}
-      className={`prose-terminal mt-10 ${interactive ? 'prose-terminal--interactive' : ''}`}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <>
+      <div
+        ref={ref}
+        className={`prose-terminal mt-10 ${interactive ? 'prose-terminal--interactive' : ''}`}
+        dangerouslySetInnerHTML={markup}
+      />
+      {image ? <ImageViewer image={image} onClose={closeImage} /> : null}
+    </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SearchResults from './SearchResults';
+import { useFullText } from '@/lib/useFullText';
 import {
   KIND_LABEL,
   QUERY_LIMIT,
@@ -16,9 +17,10 @@ import {
 type Filter = 'all' | SearchKind;
 
 /**
- * The one search box on the site. Everything below runs against the pre-built
- * index handed down as props — no fetch, no backend, and identical ranking to
- * the hint shown on each section index.
+ * The one search box on the site. Everything below runs in the browser
+ * against the pre-built index handed down as props plus the static article text
+ * (/search-text.json) — no backend, and identical ranking to the hint shown on
+ * each section index.
  *
  * The query lives in the URL (?q=), which makes a result set linkable and lets
  * the section indexes, the terminal and the nav hand a query over instead of
@@ -30,7 +32,7 @@ type Filter = 'all' | SearchKind;
  * every match renders as a React text node, so there is no injection surface.
  */
 export default function SearchExplorer({
-  docs,
+  docs: index,
   suggestions,
 }: {
   docs: SearchDoc[];
@@ -39,6 +41,7 @@ export default function SearchExplorer({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const inputRef = useRef<HTMLInputElement>(null);
+  const { docs, status } = useFullText(index, true);
 
   // Seed from ?q= on arrival, then take the caret without yanking the page down.
   useEffect(() => {
@@ -99,7 +102,7 @@ export default function SearchExplorer({
           value={query}
           onChange={(e) => setQuery(e.target.value.slice(0, QUERY_LIMIT))}
           maxLength={QUERY_LIMIT}
-          placeholder="kerberos, T1558.003, cobalt strike, adcs…"
+          placeholder="kerberos, T1558.003, hashcat, hydra…"
           aria-label="Search writeups and detections"
           spellCheck={false}
           autoComplete="off"
@@ -172,6 +175,7 @@ export default function SearchExplorer({
               .join(' · ')}`
           : ''}
         {filter !== 'all' ? ` in ${KIND_LABEL[filter].many}` : ''}
+        {status === 'failed' ? ' (article text did not load, so only titles, tags and summaries were searched)' : ''}
       </p>
 
       {/* ----------------------------- results ----------------------------- */}
@@ -179,7 +183,9 @@ export default function SearchExplorer({
         <SearchResults hits={visible} terms={terms} />
       ) : (
         <div className="panel clip-corner p-12 text-center">
-          <p className="font-mono text-red-blood">grep: no matches</p>
+          <p className="font-mono text-red-blood">
+            {status === 'idle' || status === 'loading' ? 'searching the articles…' : 'grep: no matches'}
+          </p>
           <p className="mt-2 font-mono text-sm text-ink-faint">
             {hits.length > 0
               ? `Nothing in ${KIND_LABEL[filter as SearchKind].many}, but ${hits.length} ${

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import CrossContentHint from './CrossContentHint';
 import { formatDate } from '@/lib/format';
 import { partitionByKind, search, type SearchDoc } from '@/lib/searchTypes';
+import { useFullText } from '@/lib/useFullText';
 import type { WriteupMeta } from '@/lib/writeups';
 
 const CATEGORIES = ['All', 'CTF', 'Research', 'Detection', 'Tradecraft'] as const;
@@ -29,7 +30,8 @@ export default function WriteupsIndex({
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('All');
   const [query, setQuery] = useState('');
 
-  const { own, elsewhere } = useMemo(() => partitionByKind(index, 'writeup'), [index]);
+  const { docs } = useFullText(index, query.trim().length > 0);
+  const { own, elsewhere } = useMemo(() => partitionByKind(docs, 'writeup'), [docs]);
 
   const filtered = useMemo(() => {
     const bySlug = new Map(writeups.map((w) => [w.slug, w]));

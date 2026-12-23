@@ -43,9 +43,6 @@ export default function Backdrop() {
         }}
       />
 
-      {/* horizon line */}
-      <div className="absolute inset-x-0 top-[62vh] h-px bg-gradient-to-r from-transparent via-red-deep/45 to-transparent" />
-
       {/* CRT sweep */}
       <div className="animate-scan absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-transparent via-red-blood/[0.045] to-transparent" />
 

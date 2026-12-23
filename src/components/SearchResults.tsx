@@ -35,7 +35,7 @@ function Marked({ text, terms }: { text: string; terms: readonly string[] }) {
 }
 
 function HitCard({ hit, terms }: { hit: SearchHit; terms: readonly string[] }) {
-  const { doc } = hit;
+  const { doc, snippet } = hit;
   const chips = [...doc.techniques, ...doc.tags].slice(0, 4);
 
   return (
@@ -71,6 +71,14 @@ function HitCard({ hit, terms }: { hit: SearchHit; terms: readonly string[] }) {
       <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-dim line-clamp-3">
         <Marked text={doc.excerpt} terms={terms} />
       </p>
+
+      {/* The match is only in the article, so show the passage that explains it. */}
+      {snippet ? (
+        <p className="mt-4 border-l-2 border-red-deep pl-3 text-sm leading-relaxed text-ink-dim [overflow-wrap:anywhere]">
+          <span className="mb-1 block font-mono text-[11px] text-ink-faint">in the article</span>
+          <Marked text={snippet} terms={terms} />
+        </p>
+      ) : null}
 
       {chips.length > 0 ? (
         <div className="mt-5 flex flex-wrap gap-1.5 font-mono text-[10px] text-ink-faint">
