@@ -6,6 +6,7 @@ import CrossContentHint from './CrossContentHint';
 import { formatDate } from '@/lib/format';
 import type { DetectionMeta } from '@/lib/detections';
 import { partitionByKind, search, type SearchDoc } from '@/lib/searchTypes';
+import { useFullText } from '@/lib/useFullText';
 import { SEVERITY_STYLE } from '@/lib/severity';
 
 const FILTERS = ['All', 'critical', 'high', 'medium'] as const;
@@ -30,7 +31,8 @@ export default function DetectionsIndex({
   const [severity, setSeverity] = useState<(typeof FILTERS)[number]>('All');
   const [query, setQuery] = useState('');
 
-  const { own, elsewhere } = useMemo(() => partitionByKind(index, 'detection'), [index]);
+  const { docs } = useFullText(index, query.trim().length > 0);
+  const { own, elsewhere } = useMemo(() => partitionByKind(docs, 'detection'), [docs]);
 
   const filtered = useMemo(() => {
     const bySlug = new Map(detections.map((d) => [d.slug, d]));

@@ -8,7 +8,7 @@ import { buildMetadata } from '@/lib/metadata';
 export const metadata: Metadata = buildMetadata({
   title: 'search',
   description:
-    'One search across every writeup and detection rule on the site — the attack and the rule that catches it come back together.',
+    'One search across the full text of every writeup and detection rule on the site — the attack and the rule that catches it come back together.',
   path: '/search/',
 });
 
@@ -34,7 +34,7 @@ export default function SearchPage() {
           </Reveal>
           <Reveal delay={160}>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-dim">
-              One box across{' '}
+              One box across the full text of{' '}
               {summary.map((entry, i) => (
                 <span key={entry.kind}>
                   {i > 0 ? (i === summary.length - 1 ? ' and ' : ', ') : ''}
@@ -43,9 +43,9 @@ export default function SearchPage() {
                   </span>
                 </span>
               ))}
-              . Search &ldquo;password spray&rdquo; once and you get the attack, the rule written to
-              catch it and the reference sheet — instead of running the same query in three places
-              and never noticing they were about the same thing.
+              . Search &ldquo;password spray&rdquo; once and you get the attack and the rule written to
+              catch it, instead of running the same query in two places and never noticing they were
+              about the same thing.
             </p>
           </Reveal>
         </div>
