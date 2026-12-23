@@ -48,7 +48,7 @@ export default function DetectionsPage() {
 
           <Reveal delay={140}>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-dim">
-              I got tired of finding a way past something on an engagement and then never
+              I got tired of finding a way past something in the lab and then never
               going back to write the rule that would've caught it. So now I try to. Sigma
               because it travels between tools, KQL because that's what I actually run day
               to day, and I try to be upfront in the notes about where each rule still misses.

@@ -200,7 +200,7 @@ export default async function WriteupPage({ params }: { params: Promise<Params> 
                 <span className="text-red-blood">$</span> found this useful?
               </p>
               <p className="mt-1 text-sm text-ink-dim">
-                Trade notes, report a flaw, or scope an engagement.
+                Trade notes, report a flaw, or just say hello.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

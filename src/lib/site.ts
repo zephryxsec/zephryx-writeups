@@ -17,15 +17,15 @@ export const SITE = {
   name: 'Zephryx Writeups',
   short: 'Writeups',
   aliases: ['Zephryx', 'Zeph'],
-  role: 'Ethical Hacker & Penetration Tester',
-  craft: 'Ethical Hacker & Penetration Tester',
+  role: 'SOC Analyst',
+  craft: 'SOC Analyst by job, pentester by passion',
   parentName: 'Zephryx',
   parentUrl: 'https://zephryx.in',
   domain: 'writeups.zephryx.in',
   url: 'https://writeups.zephryx.in',
   tagline: 'Writeups, detection rules, and the ATT&CK board that ties them together.',
   description:
-    "The research half of Zephryx, an ethical hacker and penetration tester — CTF boxes and real engagements written up with the dead ends still in, the Sigma detection rules that came out of them, and an ATT&CK coverage board showing which attacks actually have a rule written for them yet.",
+    "The research half of Zephryx, a SOC analyst whose passion outside the job is penetration testing — CTF boxes, bug bounty and real SOC investigations written up with the dead ends still in, the Sigma detection rules that came out of them, and an ATT&CK coverage board showing which attacks actually have a rule written for them yet.",
   locale: 'en_IN',
 } as const;
 
