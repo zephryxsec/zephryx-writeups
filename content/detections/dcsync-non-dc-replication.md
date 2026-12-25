@@ -62,7 +62,9 @@ logsource:
 detection:
   selection:
     EventID: 4662
-    Properties|contains|all:
+    # Either right, not both: Windows writes each one as its own 4662 event, so
+    # a rule that wants the two together in one event never fires.
+    Properties|contains:
       - '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2'
       - '1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
   # REPLACE with the computer accounts of your real domain controllers. Do not
@@ -85,6 +87,15 @@ tags:
   - attack.credential_access
   - attack.t1003.006
 ```
+
+## Either right, not both
+
+An earlier version wanted both replication rights inside one 4662 event. Windows
+does not log them that way: each right gets its own event. Replayed against a
+public recording of a real DCSync (`CA_DCSync_4662.evtx` in
+[EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES)), that
+version matched nothing. This version matches all three events, so expect more
+than one alert for one attack and group them by account.
 
 ## Why the filter is a DC list, not "any computer account"
 

@@ -56,8 +56,9 @@ logsource:
 detection:
   selection:
     EventID: 7045
+  # Event 7045 calls this field ImagePath. ServiceFileName is the name in 4697.
   suspicious_path:
-    ServiceFileName|contains: '\ADMIN$\'
+    ImagePath|contains: '\ADMIN$\'
   suspicious_name:
     ServiceName|contains:
       - 'PSEXESVC'
@@ -65,7 +66,7 @@ detection:
       - 'RemCom'
       - 'csexec'
   suspicious_smbexec:
-    ServiceFileName|contains|all:
+    ImagePath|contains|all:
       - '%COMSPEC%'
       - '/c'
   condition: selection and (suspicious_path or suspicious_name or suspicious_smbexec)
@@ -85,15 +86,23 @@ PsExec service is called `PSEXESVC`, which does not contain that string, so the
 rule would not have fired on the tool it is named after. It now matches the
 real names: `PSEXESVC`, `PAExec`, `RemCom` and `csexec`.
 
+It also looked for the service path in `ServiceFileName`. That is the field name
+in Security event 4697. Event 7045, the one this rule reads, calls it
+`ImagePath`, so the path and command-line checks could never match. They use
+`ImagePath` now.
+
 Three limits you should know before trusting a quiet result:
 
 - **The `ADMIN$` path branch is narrow.** Windows usually records the service
   binary as a local path such as `%SystemRoot%\name.exe`, not the UNC path, so
   `\ADMIN$\` only matches tools that register it that way.
 - **The `%COMSPEC%` branch targets smbexec-style tools**, which run a command
-  line through the service instead of dropping a binary. It comes from public
-  tool documentation and has not been checked against a capture from this lab.
+  line through the service instead of dropping a binary. It matched one public
+  recording with that shape (`System_7045_namedpipe_privesc.evtx` in
+  [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES)),
+  made by a different tool. It has not been checked against smbexec itself.
 - **Renamed or random service names are not matched.** Impacket's `psexec.py`
   picks a random name, so it is only caught by the path or command-line
-  branches. Build the known-good service list for your environment and alert
+  branches. In the same public collection, three remotely created services with
+  made-up names are missed. Build the known-good service list for your environment and alert
   on what falls outside it if you need that coverage.
