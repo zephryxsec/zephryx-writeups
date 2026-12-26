@@ -101,8 +101,10 @@ Three limits you should know before trusting a quiet result:
   recording with that shape (`System_7045_namedpipe_privesc.evtx` in
   [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES)),
   made by a different tool. It has not been checked against smbexec itself.
-- **Renamed or random service names are not matched.** Impacket's `psexec.py`
-  picks a random name, so it is only caught by the path or command-line
-  branches. In the same public collection, three remotely created services with
-  made-up names are missed. Build the known-good service list for your environment and alert
-  on what falls outside it if you need that coverage.
+- **Renamed or random service names are not matched.** That includes Impacket's
+  `psexec.py`: by default it makes up a four-letter service name and records the
+  path as `%systemroot%\` plus a random eight-letter `.exe`, so no branch of
+  this rule matches it. In the same public collection, three remotely created
+  services with made-up names are missed too. Build the known-good service list
+  for your environment and alert on what falls outside it if you need that
+  coverage.

@@ -95,9 +95,12 @@ impacket-psexec j.patel@10.10.10.20 -hashes :b9f2321a5c3c0c9c8e1f5e3f8a1b2c3d
 ```
 
 Drops a binary over `ADMIN$`, registers it as a service, runs it. Shows up
-as a **7045** in the System log with the service file path pointing straight
-into `ADMIN$` — rule 4,
-[`remote-service-creation.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/2-lateral-movement/remote-service-creation.yml).
+as a **7045** in the System log. Impacket makes up a random four-letter
+service name and, by default, records the path as `%systemroot%\` plus a
+random eight-letter `.exe`, so `ADMIN$` does not appear in the event. Rule 4,
+[`remote-service-creation.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/2-lateral-movement/remote-service-creation.yml),
+does not catch this command. It catches tools that keep their usual service
+name, such as `PSEXESVC`, and tools that run a command line as the service.
 
 ### WMI execution
 
@@ -184,8 +187,8 @@ published:
 - **Remote service creation** looked for a service called `PSEXEC`, but the
   real one is `PSEXESVC`. It also read the path from a field that event 7045
   does not have. Even after the fix it misses the `impacket-psexec` command
-  shown above: Impacket makes up a random service name and, by default, stores
-  the path under `%systemroot%`, not `ADMIN$`.
+  shown above. That section used to say that the path points into `ADMIN$` and
+  that the rule catches it.
 - **DCSync** wanted both GUIDs in one 4662 event. On a public recording of a
   real DCSync it matched nothing.
 
