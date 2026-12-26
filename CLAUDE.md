@@ -82,6 +82,11 @@ what only this site has.
 - **`PageSignal` really sends the text in its caption**, as 8-bit bits on two
   tones, right for 1 and left for 0. A rule page sends its rule id, a writeup its
   slug. Keep the caption and the `text` equal. The 404 has only noise.
+- **The home page opens with the site's own job, not the signal** (the owner's call,
+  December 2026: with one big signal on each, the sites looked alike). Here it is one
+  real attack, where it shows up, and the part of the rule that catches it, read from
+  the rule named in `SHOWN`. Inner pages keep the signal, small enough that the list
+  under it is in view.
 - It moves for a few seconds and then stops, so it needs no pause button. The full
   waterfall stays on `zephryx.in`.
 - Noise is grey and only signal is red. Red is for buttons and small accents, not

@@ -1,9 +1,12 @@
 import Link from 'next/link';
-import PageSignal from '@/components/PageSignal';
+import CopyValue from '@/components/CopyValue';
 import { getAllWriteups, getLatestWriteups, getWriteup, formatDate } from '@/lib/writeups';
-import { getAllDetections } from '@/lib/detections';
-import { getCoverage } from '@/lib/attack';
+import { getAllDetections, getDetection, primaryBlock } from '@/lib/detections';
+import { getCoverage, techniqueName } from '@/lib/attack';
 import { SITE } from '@/lib/site';
+
+/** The rule shown at the top. It needs a writeup, because the point is the pair. */
+const SHOWN = 'asrep-roasting-no-preauth';
 
 /**
  * The landing page is a table of contents, not a pitch. Every figure is counted
@@ -19,22 +22,63 @@ export default function HomePage() {
     return source ? [{ rule: d, source }] : [];
   });
 
+  const shown = getDetection(SHOWN);
+  const source = shown?.writeup ? getWriteup(shown.writeup) : null;
+  const rule = shown && primaryBlock(shown.codeBlocks);
+  // Only the `detection:` part of the YAML, up to the next top-level key.
+  const match = rule?.code.match(/^detection:\n(?:[ \t]+.*\n?)+/m)?.[0].trimEnd();
+  if (!shown || !source || !rule || !match) throw new Error(`the home page needs the rule ${SHOWN} and its writeup`);
+
   return (
     <>
-      <section className="pg-hero">
-        <PageSignal text="ZEPHRYX" caption="On air in bits: ZEPHRYX" />
-        <h1>The attacks, and what would have caught them</h1>
-        <p className="pg-lede">
-          I&apos;m {SITE.parentName}, a SOC analyst by job and a pentester by passion. I write up what I break and
-          investigate, dead ends included, then write the rule that catches it.
-        </p>
-        <div className="pg-actions">
-          <Link href="/writeups/" className="pg-btn">
-            Read the writeups
-          </Link>
-          <Link href="/detections/" className="pg-in">
-            Take a rule
-          </Link>
+      <section className="pg-open">
+        <div>
+          <h1>The attacks, and what would have caught them</h1>
+          <p className="pg-lede">
+            I&apos;m {SITE.parentName}, a SOC analyst by job and a pentester by passion. I write up what I break and
+            investigate, dead ends included, then write the rule that catches it.
+          </p>
+          <div className="pg-actions">
+            <Link href="/writeups/" className="pg-btn">
+              Read the writeups
+            </Link>
+            <Link href="/detections/" className="pg-in">
+              Take a rule
+            </Link>
+          </div>
+        </div>
+
+        <div>
+          <ol className="wr-pair">
+            <li>
+              <h2>The attack</h2>
+              <p className="wr-big">
+                {techniqueName(shown.techniques[0])}, {shown.techniques[0]}
+              </p>
+              <p>
+                From{' '}
+                <Link href={`/writeups/${source.slug}/`} className="pg-in">
+                  {source.title}
+                </Link>
+              </p>
+            </li>
+            <li>
+              <h2>Where it shows up</h2>
+              <p className="wr-big">{shown.logsource}</p>
+            </li>
+            <li>
+              <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
+                <h2>The part of the rule that catches it</h2>
+                <CopyValue value={match} label="this part of the rule" />
+              </div>
+              <pre className="pg-out">{match}</pre>
+              <p>
+                <Link href={`/detections/${shown.slug}/`} className="pg-in">
+                  The whole rule, and why it fires
+                </Link>
+              </p>
+            </li>
+          </ol>
         </div>
       </section>
 

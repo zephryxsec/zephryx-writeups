@@ -6,7 +6,7 @@
 
 .pg { padding-top: 64px; font-size: 17px; line-height: 1.65; }
 .pg :is(h1, h2, h3) { font-family: var(--font-mono); text-wrap: balance; }
-.pg h1 { font-size: clamp(min(44px, 11vw), 7.3vw, 116px); font-weight: 800; line-height: 0.95; letter-spacing: -0.05em; }
+.pg h1 { font-size: clamp(min(40px, 10.5vw), 5.4vw, 84px); font-weight: 800; line-height: 0.95; letter-spacing: -0.05em; }
 .pg h2 { font-size: clamp(26px, 2.7vw, 40px); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
 .pg h3 { font-size: 20px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
 .pg p { max-width: 64ch; color: var(--color-ink-dim); }
@@ -14,7 +14,7 @@
 .pg a.pg-in { color: var(--color-ink); border-bottom: 1px solid var(--color-red-blood); }
 .pg a.pg-in:hover { color: var(--color-red-blood); }
 
-.pg-hero { position: relative; overflow: hidden; padding: clamp(56px, 8vw, 120px) var(--page-g) clamp(40px, 5vw, 72px); border-bottom: 1px solid var(--color-line); }
+.pg-hero { position: relative; overflow: hidden; padding: clamp(40px, 4.4vw, 68px) var(--page-g) clamp(36px, 3.8vw, 58px); border-bottom: 1px solid var(--color-line); }
 .pg .pg-lede { max-width: 46ch; margin-top: 26px; font-size: clamp(19px, 1.6vw, 23px); line-height: 1.55; }
 
 /* One signal from the home page's band, beside the title. It fades out towards the text. */
@@ -63,6 +63,27 @@
 .pg-out b { font-weight: 700; color: var(--color-red-blood); }
 .pg .pg-note { margin-top: 18px; }
 
+/* ---- Home: the title on the left, what this site is for on the right ---- */
+.pg-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); border-bottom: 1px solid var(--color-line); }
+.pg-open > div { min-width: 0; padding: clamp(40px, 4.6vw, 76px) clamp(24px, 3.4vw, 60px) clamp(40px, 4.4vw, 68px) var(--page-g); }
+.pg-open > div + div { padding-inline: clamp(24px, 3.4vw, 60px) var(--page-g); border-left: 1px solid var(--color-line); background: var(--color-abyss); }
+.pg-open h1 { font-size: clamp(36px, 4.5vw, 72px); line-height: 1.02; }
+@media (max-width: 999px) {
+  .pg-open { grid-template-columns: minmax(0, 1fr); }
+  .pg-open > div, .pg-open > div + div { padding: 36px var(--page-g) 40px; border-left: 0; }
+  .pg-open > div + div { border-top: 1px solid var(--color-line); }
+}
+
+/* ---- Home: one real attack and the rule that catches it ---- */
+.wr-pair > li { position: relative; padding: 0 0 26px 30px; border-left: 2px solid var(--color-line); }
+.wr-pair > li:last-child { padding-bottom: 0; border-color: transparent; }
+.wr-pair > li::before { content: ''; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; background: var(--color-ink-faint); }
+.wr-pair > li:last-child::before { background: var(--color-red-core); }
+.wr-pair h2 { font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.6; color: var(--color-ink-dim); }
+.wr-pair .wr-big { margin-top: 2px; font: 700 clamp(18px, 1.5vw, 22px)/1.35 var(--font-mono); letter-spacing: -0.02em; color: var(--color-ink); }
+.wr-pair p:not(.wr-big) { margin-top: 6px; font-size: 16px; }
+.wr-pair .pg-out { margin-top: 12px; background: var(--color-void); color: var(--color-ink); }
+
 /* ---- 404, 403, 503 ---- */
 .pg .pg-code { font: 800 clamp(110px, 25vw, 400px)/0.8 var(--font-mono); letter-spacing: -0.07em; color: var(--color-ink-faint); }
 .pg-hero--error h1 { margin-top: 44px; font-size: clamp(32px, 4.6vw, 72px); line-height: 1.05; }
@@ -70,9 +91,9 @@
 @media (max-width: 899px) {
   .pg-row { grid-template-columns: minmax(0, 1fr); }
   .pg-row > header h2 { position: static; }
-  .pg-sig { inset: 0 0 auto; width: 100%; height: 150px; mask-image: linear-gradient(#000 60%, transparent); }
-  .pg-hero:has(> .pg-sig) { padding-top: 184px; }
-  .pg .pg-sig p { bottom: 34px; font-size: 13px; }
+  .pg-sig { inset: 0 0 auto; width: 100%; height: 100px; mask-image: linear-gradient(#000 60%, transparent); }
+  .pg-hero:has(> .pg-sig) { padding-top: 126px; }
+  .pg .pg-sig p { bottom: 22px; font-size: 13px; }
 }
 @media (max-width: 639px) {
   .pg-list:not(.pg-list--num) > li { grid-template-columns: minmax(0, 1fr); }
