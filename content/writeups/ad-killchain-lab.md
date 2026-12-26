@@ -6,7 +6,7 @@ category: 'Detection'
 difficulty: 'Hard'
 techniques: ['T1558.003', 'T1558.004', 'T1550.002', 'T1021.002', 'T1047', 'T1003.006', 'T1558.001']
 tags: ['active-directory', 'kerberos', 'lateral-movement', 'dcsync', 'sigma', 'detection-engineering', 'purple-team']
-excerpt: 'Every detection I had written up to this point covered one technique in isolation. So I built a small AD lab, ran a full attack chain end to end — Kerberoasting through Golden Ticket — and wrote the seven rules that actually catch each stage.'
+excerpt: 'Every detection I had written up to this point covered one technique in isolation. So I built a small AD lab, ran a full attack chain end to end — Kerberoasting through Golden Ticket — and wrote a rule for each stage.'
 ---
 
 Every detection on this site so far has been a response to one specific
@@ -95,9 +95,13 @@ impacket-psexec j.patel@10.10.10.20 -hashes :b9f2321a5c3c0c9c8e1f5e3f8a1b2c3d
 ```
 
 Drops a binary over `ADMIN$`, registers it as a service, runs it. Shows up
-as a **7045** in the System log with the service file path pointing straight
-into `ADMIN$` — rule 4,
-[`remote-service-creation.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/2-lateral-movement/remote-service-creation.yml).
+as a **7045** in the System log. Impacket makes up a random four-letter
+service name and, by default, records the path as `%systemroot%\` plus a
+random eight-letter `.exe`, so `ADMIN$` does not appear in the event. That
+pattern is one of the things rule 4,
+[`remote-service-creation.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/2-lateral-movement/remote-service-creation.yml),
+looks for. An attacker who picks their own names with `-service-name` gets past
+it.
 
 ### WMI execution
 
@@ -125,9 +129,10 @@ secretsdump.py -just-dc-user krbtgt lab.local/j.patel@10.10.10.10 -hashes :b9f23
 a domain controller for the same **DS-Replication-Get-Changes** and
 **DS-Replication-Get-Changes-All** extended rights that DCs use to replicate
 with each other — except this request comes from a member server, not
-another DC. That shows up as a **4662** with both rights' GUIDs in the
-`Properties` field, and the requesting account isn't a computer account
-ending in `$`. That combination is rule 6,
+another DC. That shows up as **4662** events with the rights' GUIDs in the
+`Properties` field. Windows writes a separate event for each right, so don't
+look for both GUIDs in one event. A 4662 with either GUID, from an account
+that isn't one of your DCs, is rule 6,
 [`dcsync.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/3-domain-dominance/dcsync.yml)
 — the one rule in this whole pack I'd trust to actually page someone. There's
 no ambiguity in what it means once you've excluded your real DCs and any
@@ -156,8 +161,7 @@ most.
 
 ## What actually fired, and what didn't
 
-Every stage produced its expected event on the first run, which was
-reassuring but not the whole story. Two things surprised me:
+Not everything worked the first time. Two things surprised me in the lab:
 
 1. **Audit policy is not on by default.** Rules 1 and 2 depend on "Audit
    Kerberos Service Ticket Operations" and "Audit Kerberos Authentication
@@ -171,6 +175,36 @@ reassuring but not the whole story. Two things surprised me:
    accounted for from a scheduled task. In a real domain with hundreds of
    hosts, this rule needs real tuning before it's worth anything above `low`
    severity — which is exactly why it ships at `low` in the pack, not `high`.
+
+### Correction, 26 December 2026
+
+This section used to say that every stage produced its expected event on the
+first run. That was wrong. The first Kerberoasting run produced nothing, as
+point 1 says, and three of the seven rules could not do their job as first
+published:
+
+- **Kerberoasting** did its counting in an old Sigma style that current tools
+  refuse to convert.
+- **Remote service creation** looked for a service called `PSEXEC`, but the
+  real one is `PSEXESVC`. It also read the path from a field that event 7045
+  does not have, and it had no way to catch the `impacket-psexec` command shown
+  above.
+- **DCSync** wanted both GUIDs in one 4662 event. On two public recordings of a
+  real DCSync it matched nothing.
+
+All three are fixed. Replaying the rules on two public sets of recordings,
+[EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) and
+[EVTX-to-MITRE-Attack](https://github.com/mdecrevoisier/EVTX-to-MITRE-Attack),
+shows where they stand now:
+
+- **Fire on the recorded attack:** AS-REP roasting, pass-the-hash, remote
+  service creation, WMI and DCSync.
+- **Kerberoasting** sees the ticket but does not alert. The attacker in the
+  recording asked for one, and the rule waits for eight.
+- **Golden ticket** misses the recorded one. Its tickets use AES and the rule
+  looks for RC4.
+- **The Impacket check** has only been tested on events made with Impacket's own
+  naming code. No recording of it was found.
 
 ## Why publish the whole chain together instead of one rule at a time
 

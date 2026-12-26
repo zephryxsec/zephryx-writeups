@@ -101,6 +101,16 @@
   --color-ink: #e8ebef;
   --color-ink-dim: #98a1af;
   --color-ink-faint: #768396;
+  /* The panel is dark again, so the accents go back to their dark values too.
+     The light theme's darker reds, green and amber are unreadable on it. */
+  --color-red-ash: #4a0a17;
+  --color-red-blood: #ff2d4b;
+  --color-red-core: #ec1a40;
+  --color-signal: #29d391;
+  --color-warn: #ffb020;
+  /* Solid, not the 90% of the dark theme: the light page showing through
+     greys the panel enough to cost the small red labels their contrast. */
+  background: linear-gradient(180deg, #131822, #0a0c11);
   color-scheme: dark;
 }
 
