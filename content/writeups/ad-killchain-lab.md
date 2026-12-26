@@ -97,10 +97,11 @@ impacket-psexec j.patel@10.10.10.20 -hashes :b9f2321a5c3c0c9c8e1f5e3f8a1b2c3d
 Drops a binary over `ADMIN$`, registers it as a service, runs it. Shows up
 as a **7045** in the System log. Impacket makes up a random four-letter
 service name and, by default, records the path as `%systemroot%\` plus a
-random eight-letter `.exe`, so `ADMIN$` does not appear in the event. Rule 4,
+random eight-letter `.exe`, so `ADMIN$` does not appear in the event. That
+pattern is one of the things rule 4,
 [`remote-service-creation.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/2-lateral-movement/remote-service-creation.yml),
-does not catch this command. It catches tools that keep their usual service
-name, such as `PSEXESVC`, and tools that run a command line as the service.
+looks for. An attacker who picks their own names with `-service-name` gets past
+it.
 
 ### WMI execution
 
@@ -175,7 +176,7 @@ Not everything worked the first time. Two things surprised me in the lab:
    hosts, this rule needs real tuning before it's worth anything above `low`
    severity — which is exactly why it ships at `low` in the pack, not `high`.
 
-### Correction, 25 December 2026
+### Correction, 26 December 2026
 
 This section used to say that every stage produced its expected event on the
 first run. That was wrong. The first Kerberoasting run produced nothing, as
@@ -186,17 +187,24 @@ published:
   refuse to convert.
 - **Remote service creation** looked for a service called `PSEXEC`, but the
   real one is `PSEXESVC`. It also read the path from a field that event 7045
-  does not have. Even after the fix it misses the `impacket-psexec` command
-  shown above. That section used to say that the path points into `ADMIN$` and
-  that the rule catches it.
-- **DCSync** wanted both GUIDs in one 4662 event. On a public recording of a
+  does not have, and it had no way to catch the `impacket-psexec` command shown
+  above.
+- **DCSync** wanted both GUIDs in one 4662 event. On two public recordings of a
   real DCSync it matched nothing.
 
-Converting the rules and replaying them on the public
-[EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES)
-recordings showed this. The three mistakes are fixed. Kerberoasting, AS-REP roasting and
-golden ticket are still untested there, because the collection has no recording
-of them.
+All three are fixed. Replaying the rules on two public sets of recordings,
+[EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) and
+[EVTX-to-MITRE-Attack](https://github.com/mdecrevoisier/EVTX-to-MITRE-Attack),
+shows where they stand now:
+
+- **Fire on the recorded attack:** AS-REP roasting, pass-the-hash, remote
+  service creation, WMI and DCSync.
+- **Kerberoasting** sees the ticket but does not alert. The attacker in the
+  recording asked for one, and the rule waits for eight.
+- **Golden ticket** misses the recorded one. Its tickets use AES and the rule
+  looks for RC4.
+- **The Impacket check** has only been tested on events made with Impacket's own
+  naming code. No recording of it was found.
 
 ## Why publish the whole chain together instead of one rule at a time
 

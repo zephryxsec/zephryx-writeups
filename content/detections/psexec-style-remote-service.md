@@ -69,7 +69,12 @@ detection:
     ImagePath|contains|all:
       - '%COMSPEC%'
       - '/c'
-  condition: selection and (suspicious_path or suspicious_name or suspicious_smbexec)
+  # Impacket's psexec.py with default settings: a random four-letter service
+  # name and a random eight-letter .exe under %systemroot%. Both must match.
+  suspicious_impacket:
+    ServiceName|re: '^[a-zA-Z]{4}$'
+    ImagePath|re: '(?i)^%systemroot%\\[a-z]{8}\.exe$'
+  condition: selection and (suspicious_path or suspicious_name or suspicious_smbexec or suspicious_impacket)
 falsepositives:
   - Your own IT team's actual PsExec usage, SCCM package delivery, and similar legitimate remote-admin tooling. Build the known-good service name list for your environment first, this rule is only as good as that exclusion list.
 level: high
@@ -91,20 +96,30 @@ in Security event 4697. Event 7045, the one this rule reads, calls it
 `ImagePath`, so the path and command-line checks could never match. They use
 `ImagePath` now.
 
+The Impacket check is the newest one. By default `psexec.py` makes up a
+four-letter service name and records the path as `%systemroot%\` plus a random
+eight-letter `.exe`. The check needs both.
+
+On public recordings the rule fires on PsExec and on SMBexec (both in
+[EVTX-to-MITRE-Attack](https://github.com/mdecrevoisier/EVTX-to-MITRE-Attack)),
+and on a tool that runs a command line as a service
+(`System_7045_namedpipe_privesc.evtx` in
+[EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES)). It
+raised no alert on 203 service installs from 7 normal Windows computers
+([evtx-baseline](https://github.com/NextronSystems/evtx-baseline)). Those are
+quiet machines, so expect some noise on a busy network.
+
 Three limits you should know before trusting a quiet result:
 
+- **The Impacket check has not seen a real recording.** None was found. It
+  matches 500 of 500 events made with the naming code from Impacket 0.13.1. It
+  only covers the default settings, so an attacker who picks their own service
+  or file name gets past it.
 - **The `ADMIN$` path branch is narrow.** Windows usually records the service
   binary as a local path such as `%SystemRoot%\name.exe`, not the UNC path, so
   `\ADMIN$\` only matches tools that register it that way.
-- **The `%COMSPEC%` branch targets smbexec-style tools**, which run a command
-  line through the service instead of dropping a binary. It matched one public
-  recording with that shape (`System_7045_namedpipe_privesc.evtx` in
-  [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES)),
-  made by a different tool. It has not been checked against smbexec itself.
-- **Renamed or random service names are not matched.** That includes Impacket's
-  `psexec.py`: by default it makes up a four-letter service name and records the
-  path as `%systemroot%\` plus a random eight-letter `.exe`, so no branch of
-  this rule matches it. In the same public collection, three remotely created
-  services with made-up names are missed too. Build the known-good service list
-  for your environment and alert on what falls outside it if you need that
+- **Other made-up service names are not matched.** The recordings hold 3
+  remotely created services with plain made-up names and 244 more from a tool
+  called Tchopper, and the rule misses all of them. Build the known-good service
+  list for your environment and alert on what falls outside it if you need that
   coverage.
