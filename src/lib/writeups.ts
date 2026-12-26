@@ -79,9 +79,9 @@ function render(content: string, slug: string): { html: string; toc: TocEntry[] 
         // A plain link to the image file, so it still opens without JavaScript;
         // ProseBody upgrades it to the in-page viewer.
         return (
-          `<figure><a class="zoom" href="${src}" data-zoom aria-label="Enlarge image${safeText ? `: ${safeText}` : ''}">` +
+          `<figure><a class="zoom" href="${src}" data-zoom aria-label="Tap to enlarge${safeText ? `: ${safeText}` : ''}">` +
           `<img src="${src}" alt="${safeText}"${dims} loading="lazy" />` +
-          `<span class="zoom__hint" aria-hidden="true">tap to enlarge</span></a>${caption}</figure>`
+          `<span class="zoom__hint" aria-hidden="true">Tap to enlarge</span></a>${caption}</figure>`
         );
       },
       heading: anchoredHeadings(toc),

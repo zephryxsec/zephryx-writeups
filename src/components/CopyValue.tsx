@@ -8,9 +8,9 @@ const RESET_MS = 2200;
 type Result = 'idle' | 'copied' | 'failed';
 
 const LABEL: Record<Result, string> = {
-  idle: 'copy',
-  copied: 'copied',
-  failed: 'failed',
+  idle: 'Copy',
+  copied: 'Copied',
+  failed: 'Failed',
 };
 
 /**
@@ -41,12 +41,12 @@ export default function CopyValue({ value, label }: { value: string; label?: str
         type="button"
         onClick={() => void copyText(value).then((ok) => setResult(ok ? 'copied' : 'failed'))}
         aria-label={`Copy ${label ?? value}`}
-        className={`shrink-0 border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider transition-colors ${
+        className={`shrink-0 border min-h-[32px] px-3 py-1 font-mono text-[14px] transition-colors ${
           result === 'copied'
             ? 'border-signal/70 text-ink'
             : result === 'failed'
               ? 'border-warn/70 text-ink'
-              : 'border-line text-ink-faint hover:border-red-deep/70 hover:text-red-blood'
+              : 'border-ink-faint text-ink-dim hover:border-ink hover:text-ink'
         }`}
       >
         {LABEL[result]}

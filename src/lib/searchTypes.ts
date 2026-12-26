@@ -4,7 +4,7 @@
  * Pure module: no Node built-ins, no JSX. The index is assembled on the server
  * (see search.ts, which reads the content directories) and the *same* matcher
  * runs in the browser against that pre-built array, so every surface — the
- * /search page, the per-section indexes, the terminal — ranks results
+ * /search page and the per-section indexes — ranks results
  * identically instead of each rolling its own `includes()`.
  */
 

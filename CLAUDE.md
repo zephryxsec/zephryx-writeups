@@ -73,6 +73,31 @@ If a route ever needs a permanent redirect (a renamed slug), add
 `REDIRECTS` map pattern in `zephryx.in`'s `worker/index.ts` rather than
 inventing a second mechanism.
 
+## The design: the Writeups signal
+
+The same frame as `zephryx.in` (type, gutter, bar, footer, rows, buttons; prefix
+`pg-` in `src/app/pages.css`), with this site's own signal on top. Prefix `wr-` is
+what only this site has.
+
+- **`PageSignal` really sends the text in its caption**, as 8-bit bits on two
+  tones, right for 1 and left for 0. A rule page sends its rule id, a writeup its
+  slug. Keep the caption and the `text` equal. The 404 has only noise.
+- **The home page opens with the site's own job, not the signal** (the owner's call,
+  December 2026: with one big signal on each, the sites looked alike). Here it is one
+  real attack, where it shows up, and the part of the rule that catches it, read from
+  the rule named in `SHOWN`. Inner pages keep the signal, small enough that the list
+  under it is in view.
+- It moves for a few seconds and then stops, so it needs no pause button. The full
+  waterfall stays on `zephryx.in`.
+- Noise is grey and only signal is red. Red is for buttons and small accents, not
+  whole sections, and the text on a red button is white.
+- Every surface follows the theme. Severity and status colours go on the border,
+  with the text on an ink token.
+- No `$` prompts, shell commands as headings, window dots, blinking cursors, glow
+  or glitch text. Code blocks with real commands are content and stay.
+- `ServerAnswer` on the 404 prints the status and headers it really got.
+- `/` and Ctrl or Cmd+K open the search.
+
 ## Other things worth knowing
 
 - Both markdown pipelines disable raw HTML (`html: () => ''`). Content is

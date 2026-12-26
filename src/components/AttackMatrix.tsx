@@ -14,40 +14,18 @@ import type { CoverageState, CoverageSummary, TechniqueCoverage } from '@/lib/at
  *   guarded — a rule exists with no published offensive work behind it.
  *   none    — neither run nor detected. Shown on purpose; a board with no grey is a lie.
  */
-const STATE_META: Record<
-  CoverageState,
-  { label: string; cell: string; dot: string; order: number }
-> = {
-  both: {
-    label: 'closed loop',
-    cell: 'border-signal/50 bg-signal/10 text-ink hover:border-signal',
-    dot: 'bg-signal',
-    order: 0,
-  },
-  emulated: {
-    label: 'run · no rule yet',
-    cell: 'border-red-deep/60 bg-red-ash/20 text-ink hover:border-red-blood',
-    dot: 'bg-red-blood',
-    order: 1,
-  },
-  detected: {
-    label: 'detection only',
-    cell: 'border-warn/40 bg-warn/10 text-ink hover:border-warn',
-    dot: 'bg-warn',
-    order: 2,
-  },
-  none: {
-    label: 'neither yet',
-    cell: 'border-line bg-abyss/50 text-ink-faint hover:border-ink-faint/50',
-    dot: 'bg-line',
-    order: 3,
-  },
-};
+const STATES: ReadonlyArray<[state: CoverageState, label: string]> = [
+  ['both', 'Attack and rule'],
+  ['emulated', 'Attack, no rule yet'],
+  ['detected', 'Rule only'],
+  ['none', 'Neither yet'],
+];
+const LABEL = Object.fromEntries(STATES) as Record<CoverageState, string>;
 
 const FILTERS = [
-  { id: 'all', label: 'everything' },
-  { id: 'covered', label: 'touched only' },
-  { id: 'gaps', label: 'open gaps' },
+  { id: 'all', label: 'Everything' },
+  { id: 'covered', label: 'Only what I touched' },
+  { id: 'gaps', label: 'Gaps' },
 ] as const;
 
 type FilterId = (typeof FILTERS)[number]['id'];
@@ -77,196 +55,118 @@ export default function AttackMatrix({ coverage }: { coverage: CoverageSummary }
   }, [coverage.columns, filter]);
 
   return (
-    <div>
-      {/* legend + filter */}
-      <div className="mb-6 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {(Object.keys(STATE_META) as CoverageState[])
-            .sort((a, b) => STATE_META[a].order - STATE_META[b].order)
-            .map((state) => (
-              <li key={state} className="flex items-center gap-2 font-mono text-[11px] text-ink-dim">
-                <span className={`h-2.5 w-2.5 ${STATE_META[state].dot}`} />
-                {STATE_META[state].label}
-              </li>
-            ))}
+    <>
+      <div className="wr-tools">
+        <ul className="wr-key">
+          {STATES.map(([state, label]) => (
+            <li key={state} data-state={state}>
+              <i />
+              {label}
+            </li>
+          ))}
         </ul>
-
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter coverage">
-          {FILTERS.map((f) => {
-            const active = f.id === filter;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setFilter(f.id)}
-                className={`border px-3 py-1.5 font-mono text-[12px] transition-all duration-200 ${
-                  active
-                    ? 'border-red-deep bg-red-ash/25 text-red-blood'
-                    : 'border-line text-ink-faint hover:border-red-deep/50 hover:text-ink-dim'
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
+        <div className="wr-tabs" role="tablist" aria-label="Filter the board">
+          {FILTERS.map((f) => (
+            <button key={f.id} type="button" role="tab" aria-selected={f.id === filter} onClick={() => setFilter(f.id)}>
+              {f.label}
+            </button>
+          ))}
         </div>
       </div>
+      <p className="wr-count">Scroll the board sideways. Pick a technique to see the attack and the rule.</p>
 
-      {/* the board — scrolls horizontally, never the page. The column count
-          means it overflows at every viewport width we support, desktop
-          included, so the fade below isn't gated to a breakpoint either. */}
-      <div className="relative -mx-5 sm:-mx-8">
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-void to-transparent sm:w-14" />
-        <div className="overflow-x-auto px-5 pb-3 sm:px-8">
-        <div className="flex min-w-max gap-px bg-line">
+      {/* The board scrolls sideways, never the page. */}
+      <div className="wr-board" role="region" aria-label="ATT&amp;CK board" tabIndex={0}>
+        <div>
           {columns.map((col) => (
-            <div key={col.id} className="flex w-[172px] shrink-0 flex-col bg-void">
-              <div className="border-b border-line bg-abyss/80 px-2.5 py-3">
-                <p className="font-mono text-[11px] font-semibold leading-tight text-ink">
-                  {col.short}
-                </p>
-                <p className="mt-1 font-mono text-[9px] tracking-wider text-ink-faint">{col.id}</p>
-              </div>
-
-              <div className="flex flex-1 flex-col gap-px p-px">
-                {col.techniques.map((t) => {
-                  const meta = STATE_META[t.state];
-                  const isSelected = selected?.id === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setSelected(isSelected ? null : t)}
-                      aria-pressed={isSelected}
-                      title={`${t.id} — ${t.name} (${meta.label})`}
-                      className={`group flex min-h-[62px] flex-col justify-between border px-2 py-2 text-left transition-all duration-200 ${meta.cell} ${
-                        isSelected ? 'ring-1 ring-red-blood ring-offset-1 ring-offset-void' : ''
-                      }`}
-                    >
-                      <span className="font-mono text-[10.5px] leading-tight line-clamp-2">
-                        {t.name}
-                      </span>
-                      <span className="mt-1.5 flex items-center justify-between font-mono text-[9px] text-ink-faint">
-                        {t.id}
-                        <span className={`h-1.5 w-1.5 ${meta.dot}`} />
-                      </span>
-                    </button>
-                  );
-                })}
-
-                {col.techniques.length === 0 ? (
-                  <p className="px-2 py-4 font-mono text-[10px] text-ink-faint">—</p>
-                ) : null}
-              </div>
+            <div key={col.id} className="wr-col">
+              <header>
+                {col.short}
+                <span>{col.id}</span>
+              </header>
+              {col.techniques.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="wr-cell"
+                  data-state={t.state}
+                  aria-pressed={selected?.id === t.id}
+                  onClick={() => setSelected(selected?.id === t.id ? null : t)}
+                >
+                  {t.name}
+                  <span>
+                    {t.id}
+                    <span className="sr-only">, {LABEL[t.state]}</span>
+                  </span>
+                </button>
+              ))}
             </div>
           ))}
         </div>
-        </div>
       </div>
 
-      <p className="mt-3 font-mono text-[11px] text-ink-faint">
-        <span className="text-red-blood">↔ </span>
-        scroll the board sideways · tap a technique for detail
-      </p>
-
-      {/* detail drawer */}
-      <div ref={drawerRef} tabIndex={-1} aria-live="polite" className="mt-8 outline-none">
+      <div ref={drawerRef} tabIndex={-1} aria-live="polite" className="outline-none">
         {selected ? (
-          <div className="panel clip-corner p-6 sm:p-8">
+          <div className="wr-pick">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="font-mono text-[11px] tracking-[0.2em] text-red-blood">
-                  {selected.id}
-                </p>
-                <h3 className="mt-2 font-mono text-xl font-semibold text-ink">{selected.name}</h3>
-                <p className="mt-2 flex items-center gap-2 font-mono text-[12px] text-ink-dim">
-                  <span className={`h-2 w-2 ${STATE_META[selected.state].dot}`} />
-                  {STATE_META[selected.state].label}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="border border-line px-3 py-1.5 font-mono text-[11px] text-ink-faint transition-colors hover:border-red-deep/60 hover:text-red-blood"
-              >
-                close
+              <h2>
+                {selected.id} {selected.name}
+              </h2>
+              <button type="button" onClick={() => setSelected(null)} className="pg-btn pg-btn--line">
+                Close
               </button>
             </div>
-
-            <div className="mt-7 grid gap-7 sm:grid-cols-2">
+            <p className="wr-key mt-3" data-state={selected.state}>
+              <span>
+                <i />
+                {LABEL[selected.state]}
+              </span>
+            </p>
+            <div className="pg-two">
               <div>
-                <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-faint">
-                  emulation
-                </p>
-                {selected.writeups.length ? (
-                  <ul className="space-y-2">
-                    {selected.writeups.map((w) => (
+                <h3>The attack</h3>
+                <ul>
+                  {selected.writeups.length ? (
+                    selected.writeups.map((w) => (
                       <li key={w.slug}>
-                        <Link
-                          href={`/writeups/${w.slug}/`}
-                          className="group flex items-start gap-2 font-mono text-[13px] text-ink-dim transition-colors hover:text-red-blood"
-                        >
-                          <span className="text-red-blood">▸</span>
-                          <span className="group-hover:underline">{w.title}</span>
-                        </Link>
+                        <Link href={`/writeups/${w.slug}/`}>{w.title}</Link>
                       </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="font-mono text-[13px] text-ink-faint">
-                    No published writeup for this technique.
-                  </p>
-                )}
+                    ))
+                  ) : (
+                    <li>No writeup for this one yet.</li>
+                  )}
+                </ul>
               </div>
-
               <div>
-                <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-faint">
-                  detection
-                </p>
-                {selected.detections.length ? (
-                  <ul className="space-y-2">
-                    {selected.detections.map((d) => (
+                <h3>The rule</h3>
+                <ul>
+                  {selected.detections.length ? (
+                    selected.detections.map((d) => (
                       <li key={d.slug}>
-                        <Link
-                          href={`/detections/${d.slug}/`}
-                          className="group flex items-start gap-2 font-mono text-[13px] text-ink-dim transition-colors hover:text-signal"
-                        >
-                          <span className="text-signal">▸</span>
-                          <span className="group-hover:underline">
-                            {d.ruleId} · {d.title}
-                          </span>
+                        <Link href={`/detections/${d.slug}/`}>
+                          {d.ruleId} {d.title}
                         </Link>
                       </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="font-mono text-[13px] text-ink-faint">
-                    No rule published yet. This is a gap, not an omission.
-                  </p>
-                )}
+                    ))
+                  ) : (
+                    <li>No rule for this one yet.</li>
+                  )}
+                </ul>
               </div>
             </div>
-
-            <a
-              href={`https://attack.mitre.org/techniques/${selected.id.replace('.', '/')}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-7 inline-flex items-center gap-2 border border-line px-4 py-2 font-mono text-[12px] text-ink-dim transition-all hover:border-red-deep/70 hover:text-red-blood"
-            >
-              attack.mitre.org/{selected.id} <span>↗</span>
-            </a>
-          </div>
-        ) : (
-          <div className="border border-dashed border-line p-6 text-center sm:p-8">
-            <p className="font-mono text-[13px] text-ink-faint">
-              <span className="text-red-blood">$ </span>
-              select a technique to see the emulation and the rule that answers it
+            <p className="mt-6">
+              <a
+                href={`https://attack.mitre.org/techniques/${selected.id.replace('.', '/')}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pg-in"
+              >
+                {selected.id} on attack.mitre.org
+              </a>
             </p>
           </div>
-        )}
+        ) : null}
       </div>
-    </div>
+    </>
   );
 }

@@ -52,7 +52,7 @@ export default function ImageViewer({
   }, [image]);
 
   const button =
-    'min-h-11 border border-line px-4 font-mono text-[12px] text-ink-dim transition-colors hover:border-red-deep hover:text-ink';
+    'min-h-11 border border-line px-4 font-mono text-[15px] text-ink-dim transition-colors hover:border-red-deep hover:text-ink';
 
   return (
     <dialog
@@ -89,7 +89,7 @@ export default function ImageViewer({
         />
       </div>
       {image.alt ? (
-        <p className="shrink-0 border-t border-line px-4 py-3 text-center font-mono text-[12px] text-ink-dim">
+        <p className="shrink-0 border-t border-line px-4 py-3 text-center font-mono text-[15px] text-ink-dim">
           {image.alt}
         </p>
       ) : null}

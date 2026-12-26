@@ -12,7 +12,7 @@ const RESET_MS = 2200;
  * download controls that lib/codeblock.ts bakes into every fenced block.
  *
  * One delegated listener covers every block on the page, and the controls stay
- * hidden until this component mounts (`prose-terminal--interactive`), so a
+ * hidden until this component mounts (`prose--interactive`), so a
  * reader without JavaScript sees the plain text instead of dead buttons.
  */
 export default function ProseBody({ html }: { html: string }) {
@@ -128,7 +128,7 @@ export default function ProseBody({ html }: { html: string }) {
     <>
       <div
         ref={ref}
-        className={`prose-terminal mt-10 ${interactive ? 'prose-terminal--interactive' : ''}`}
+        className={`prose ${interactive ? 'prose--interactive' : ''}`}
         dangerouslySetInnerHTML={markup}
       />
       {image ? <ImageViewer image={image} onClose={closeImage} /> : null}
