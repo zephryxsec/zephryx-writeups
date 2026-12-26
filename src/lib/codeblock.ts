@@ -76,7 +76,7 @@ const escapeHtml = (value: string): string =>
  *
  *     ```kql spray-success-check.kql
  *
- * The controls are inert markup: `.prose-terminal` only reveals them once the
+ * The controls are inert markup: `.prose` only reveals them once the
  * client component that binds the handlers has mounted, so a reader without
  * JavaScript is never shown a dead button.
  *

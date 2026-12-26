@@ -42,115 +42,71 @@ export default function WriteupsIndex({
   }, [writeups, own, category, query]);
 
   return (
-    <div>
-      {/* controls */}
-      <div className="mb-10 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by category">
-          {CATEGORIES.map((c) => {
-            const active = c === category;
-            return (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setCategory(c)}
-                className={`border px-3.5 py-1.5 font-mono text-[12px] transition-all duration-200 ${
-                  active
-                    ? 'border-red-deep bg-red-ash/25 text-red-blood'
-                    : 'border-line text-ink-faint hover:border-red-deep/50 hover:text-ink-dim'
-                }`}
-              >
-                {c}
-              </button>
-            );
-          })}
-        </div>
-
-        <label className="relative flex w-full max-w-xs items-center md:w-64">
-          <span className="pointer-events-none absolute left-3 font-mono text-[13px] text-red-blood">
-            /
-          </span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value.slice(0, 64))}
-            maxLength={64}
-            placeholder="grep writeups…"
-            aria-label="Search writeups"
-            spellCheck={false}
-            autoComplete="off"
-            className="w-full border border-line bg-abyss/60 py-2 pl-6 pr-3 font-mono text-[13px] text-ink placeholder:text-ink-faint focus:border-red-deep/70"
-          />
-        </label>
-      </div>
-
-      <CrossContentHint query={query} docs={elsewhere} kind="writeup" />
-
-      {/* result count */}
-      <p className="mb-6 font-mono text-[11px] text-ink-faint">
-        <span className="text-red-blood"># </span>
-        {filtered.length} {filtered.length === 1 ? 'entry' : 'entries'}
-        {category !== 'All' ? ` in ${category}` : ''}
-        {query ? ` matching "${query}"` : ''}
-      </p>
-
-      {/* grid */}
-      {filtered.length > 0 ? (
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((w) => (
-            <Link
-              key={w.slug}
-              href={`/writeups/${w.slug}/`}
-              className="panel clip-corner group flex h-full flex-col p-6 transition-all duration-400 hover:-translate-y-1.5 hover:border-red-deep/70 hover:box-glow"
-            >
-              <div className="mb-4 flex flex-wrap items-center gap-2 font-mono text-[10px]">
-                <span className="border border-red-deep/40 bg-red-ash/20 px-2 py-0.5 text-red-blood">
-                  {w.category}
-                </span>
-                <span className="text-ink-faint">{w.difficulty}</span>
-                <span className="ml-auto text-ink-faint">{w.readingMinutes} min</span>
-              </div>
-              <h2 className="font-mono text-base font-semibold leading-snug text-ink transition-colors group-hover:text-red-blood">
-                {w.title}
-              </h2>
-              <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-dim line-clamp-3">
-                {w.excerpt}
-              </p>
-              <div className="mt-5 flex flex-wrap gap-1.5">
-                {w.tags.slice(0, 3).map((t) => (
-                  <span key={t} className="font-mono text-[10px] text-ink-faint">
-                    #{t}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-line pt-4 font-mono text-[11px] text-ink-faint">
-                <span>{formatDate(w.date)}</span>
-                <span className="text-red-blood transition-transform duration-300 group-hover:translate-x-1">
-                  read →
-                </span>
-              </div>
-            </Link>
+    <section aria-label="Writeups">
+      <div className="wr-tools">
+        <div className="wr-tabs" role="tablist" aria-label="Filter by category">
+          {CATEGORIES.map((f) => (
+            <button key={f} type="button" role="tab" aria-selected={f === category} onClick={() => setCategory(f)}>
+              {f}
+            </button>
           ))}
         </div>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value.slice(0, 64))}
+          maxLength={64}
+          placeholder="Search writeups"
+          aria-label="Search writeups"
+          spellCheck={false}
+          autoComplete="off"
+          className="wr-find"
+        />
+      </div>
+
+      <p className="wr-count" role="status">
+        <strong>
+          {filtered.length} {filtered.length === 1 ? 'writeup' : 'writeups'}
+          {category !== 'All' ? ` in ${category}` : ''}
+        </strong>
+        {query ? ` for “${query}”` : ''}. <CrossContentHint query={query} docs={elsewhere} kind="writeup" />
+      </p>
+
+      {filtered.length > 0 ? (
+        <ul className="wr-items">
+          {filtered.map((w) => (
+            <li key={w.slug}>
+              <p className="wr-meta">
+                <b>{w.category}</b>
+                {w.difficulty}, {w.readingMinutes} min
+                <br />
+                {formatDate(w.date)}
+              </p>
+              <div>
+                <h2>
+                  <Link href={`/writeups/${w.slug}/`}>{w.title}</Link>
+                </h2>
+                <p>{w.excerpt}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <div className="panel clip-corner p-12 text-center">
-          <p className="font-mono text-red-blood">grep: no matches</p>
-          <p className="mt-2 font-mono text-sm text-ink-faint">
-            No writeups match that filter. Try a broader term.
-          </p>
+        <div className="wr-none">
+          <h2>Nothing matches</h2>
+          <p>Try a shorter word, or clear the filter.</p>
           <button
             type="button"
+            className="pg-btn"
             onClick={() => {
               setCategory('All');
               setQuery('');
             }}
-            className="mt-5 border border-line px-4 py-2 font-mono text-[12px] text-ink-dim transition-colors hover:border-red-deep/60 hover:text-red-blood"
           >
-            reset --all
+            Show all
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

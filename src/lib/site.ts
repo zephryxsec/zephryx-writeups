@@ -47,27 +47,17 @@ export const PROFILES: readonly string[] = [
 ];
 
 /**
- * Primary navigation.
- *
- * `label` is the plain word — it has to tell a first-time visitor where the
- * link goes without them having to guess. `cmd` is the terminal name for the
- * same destination, rendered in the dim slot beside it, so the voice stays
- * and the meaning arrives first.
- *
- * `external: true` marks a link to a different origin (a sibling site, not a
- * page on this one) — rendered as a plain anchor opened in a new tab, so it
- * never enters client-side routing and never carries a reader away from
- * whatever they were reading mid-scroll. External entries are clustered
- * behind a divider and carry an outbound glyph, the same treatment
- * `zephryx.in` uses, so "leaves this site" is legible before the click.
+ * Navigation. `primary` items are words in the desktop bar; Home is the
+ * wordmark there and Search is the icon button. `external` marks another site,
+ * opened in a new tab.
  */
 export const NAV = [
-  { href: '/', label: 'Home', cmd: '~', external: false },
-  { href: '/writeups/', label: 'Writeups', cmd: 'cat', external: false },
-  { href: '/detections/', label: 'Detections', cmd: 'sigma', external: false },
-  { href: '/matrix/', label: 'Techniques', cmd: 'att&ck', external: false },
-  { href: '/search/', label: 'Search', cmd: 'grep', external: false },
-  { href: SITE.parentUrl, label: 'zephryx.in', cmd: 'parent', external: true },
+  { href: '/', label: 'Home', external: false, primary: false },
+  { href: '/writeups/', label: 'Writeups', external: false, primary: true },
+  { href: '/detections/', label: 'Detections', external: false, primary: true },
+  { href: '/matrix/', label: 'ATT&CK board', external: false, primary: true },
+  { href: '/search/', label: 'Search', external: false, primary: false },
+  { href: SITE.parentUrl, label: 'zephryx.in', external: true, primary: true },
 ] as const;
 
 /**
@@ -79,7 +69,7 @@ export const NAV = [
  * them and would 404 into the app shell.
  */
 export const FOOTER_LINKS = [
-  { href: '/feed.xml', label: 'rss feed', asset: true },
+  { href: '/feed.xml', label: 'RSS feed', asset: true },
 ] as const;
 
 /**

@@ -9,17 +9,17 @@
 import type { RuleStatus, Severity } from './detections';
 
 export const SEVERITY_STYLE: Record<Severity, string> = {
-  critical: 'border-red-deep bg-red-ash/30 text-red-blood',
-  high: 'border-red-deep/50 bg-red-ash/15 text-red-blood',
-  medium: 'border-warn/40 bg-warn/10 text-warn',
-  low: 'border-line text-ink-faint',
-  informational: 'border-line text-ink-faint',
+  critical: 'wr-tag is-red',
+  high: 'wr-tag is-red',
+  medium: 'wr-tag is-amber',
+  low: 'wr-tag',
+  informational: 'wr-tag',
 };
 
-/** Stable rules read as trustworthy; experimental ones should look provisional. */
+/** The colour is on the border and the text stays on ink, so both themes can read it. */
 export const STATUS_STYLE: Record<RuleStatus, string> = {
-  stable: 'border-signal/40 bg-signal/10 text-signal',
-  test: 'border-warn/40 bg-warn/10 text-warn',
-  experimental: 'border-line text-ink-faint',
-  deprecated: 'border-line text-ink-faint line-through',
+  stable: 'wr-tag is-green',
+  test: 'wr-tag is-amber',
+  experimental: 'wr-tag',
+  deprecated: 'wr-tag line-through',
 };

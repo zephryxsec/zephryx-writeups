@@ -4,8 +4,8 @@ import { PROFILES, SITE } from '@/lib/site';
 import { clampDescription } from '@/lib/metadata';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
-import Backdrop from '@/components/Backdrop';
 import './globals.css';
+import './pages.css';
 
 /**
  * Person structured data, with this site declared as a sub-site of the parent.
@@ -131,12 +131,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen antialiased">
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
 
-        {/* .reveal starts at opacity:0 until JavaScript marks it visible, so
-            without JS most of the page would stay blank. */}
-        <noscript>
-          <style>{'.reveal { opacity: 1 !important; transform: none !important; }'}</style>
-        </noscript>
-
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }}
@@ -144,17 +138,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-red-core focus:px-4 focus:py-2 focus:font-mono focus:text-sm focus:text-void"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-red-core focus:px-4 focus:py-2 focus:font-mono focus:text-white"
         >
-          skip to content
+          Skip to content
         </a>
 
-        <Backdrop />
         <Nav />
 
         {/* tabIndex lets the skip link move focus here, not just scroll here —
             without it the next Tab lands back in the nav it was meant to skip. */}
-        <main id="main" tabIndex={-1} className="relative z-10">
+        <main id="main" tabIndex={-1} className="pg">
           {children}
         </main>
 

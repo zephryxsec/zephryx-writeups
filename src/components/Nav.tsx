@@ -2,11 +2,22 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { NAV, SITE } from '@/lib/site';
 import ThemeToggle from './ThemeToggle';
 
 const SEARCH_HREF = '/search/';
+
+/** Marks a link that leaves for another site. Drawn, so it looks the same in every font. */
+const Away = ({ className = '' }: { className?: string }) => (
+  <svg
+    viewBox="0 0 10 10"
+    aria-hidden="true"
+    className={`shrink-0 fill-none stroke-red-blood stroke-[1.5] ${className}`}
+  >
+    <path d="M1.5 8.5l7-7M3 1.5h5.5V7" />
+  </svg>
+);
 
 /** Renders `Link` for an internal route, or a new-tab anchor for `external` — see NAV in site.ts. */
 function NavLink({
@@ -16,11 +27,11 @@ function NavLink({
   tabIndex,
   children,
 }: {
-  item: { href: string; external: boolean };
+  item: { href: string; external: boolean; label: string };
   active: boolean;
   className: string;
   tabIndex?: number;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   if (item.external) {
     return (
@@ -28,10 +39,10 @@ function NavLink({
         href={item.href}
         target="_blank"
         rel="noopener noreferrer external"
-        aria-current={active ? 'page' : undefined}
         className={className}
         tabIndex={tabIndex}
       >
+        {item.label}
         {children}
         <span className="sr-only"> — leaves writeups.zephryx.in, opens in a new tab</span>
       </a>
@@ -39,20 +50,8 @@ function NavLink({
   }
   return (
     <Link href={item.href} aria-current={active ? 'page' : undefined} className={className} tabIndex={tabIndex}>
-      {children}
+      {item.label}
     </Link>
-  );
-}
-
-/**
- * Small "you're leaving this site" glyph for external NAV entries — the
- * counterpart to the divider that clusters them apart from on-site links.
- */
-function ExternalGlyph({ className = '' }: { className?: string }) {
-  return (
-    <span className={`font-mono text-[10px] ${className}`} aria-hidden>
-      ↗
-    </span>
   );
 }
 
@@ -61,6 +60,7 @@ export default function Nav() {
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -69,13 +69,26 @@ export default function Nav() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close the drawer on route change and on Escape.
+  // Close the drawer on route change, on Escape, and when the screen grows into
+  // the desktop bar (a turned tablet). There the button is hidden, so an open
+  // drawer would leave the page locked with no way to unlock it by touch.
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const onGrow = () => desktop.matches && setOpen(false);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+    desktop.addEventListener('change', onGrow);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      desktop.removeEventListener('change', onGrow);
+    };
+  }, [open]);
 
   // Lock page scroll behind the drawer while it's open so it reads as a
   // modal, not a dropdown — otherwise the page scrolls underneath it.
@@ -88,203 +101,141 @@ export default function Nav() {
     };
   }, [open]);
 
-  // `/` and ⌘/Ctrl+K open the unified search from anywhere. Guarded on the
-  // focused element so the index filter boxes keep receiving the keystroke
-  // they were typed into.
+  // `/` and Ctrl or Cmd+K open the search from anywhere, unless the reader is
+  // typing in a box already.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el?.isContentEditable || /^(input|textarea|select)$/i.test(el?.tagName ?? '')) return;
-
       const slash = e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey;
       const cmdK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
-      if (!slash && !cmdK) return;
-      if (pathname === SEARCH_HREF.replace(/\/$/, '') || pathname === SEARCH_HREF) return;
-
+      if ((!slash && !cmdK) || pathname.startsWith('/search')) return;
       e.preventDefault();
       router.push(SEARCH_HREF);
     };
-
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pathname, router]);
 
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname.startsWith(href.replace(/\/$/, ''));
-
-  // Home is the wordmark on desktop, and Search is the dedicated icon button
-  // beside the theme toggle — listing either as a word in the bar would be
-  // saying the same thing twice.
-  const desktopNav = NAV.filter((item) => item.href !== '/' && item.href !== SEARCH_HREF);
+  const isActive = (item: { href: string; external: boolean }) =>
+    !item.external &&
+    (item.href === '/' ? pathname === '/' : pathname.startsWith(item.href.replace(/\/$/, '')));
 
   return (
     <>
       {/* backdrop — closes the drawer on outside click, blocks the page behind it */}
       {open ? (
         <div
-          className="fixed inset-x-0 bottom-0 top-16 z-40 bg-void/60 backdrop-blur-sm lg:hidden"
+          className="fixed inset-x-0 bottom-0 top-16 z-40 bg-void/70 lg:hidden"
           onClick={() => setOpen(false)}
           aria-hidden
         />
       ) : null}
-      {/* The background must switch instantly. Fading it in (transition-all,
-          500ms) left the bar transparent for ~300ms after any scroll or
-          anchor jump, so body text showed straight through the nav. Only the
-          hairline is allowed to ease. Solid while the drawer is open too, so
-          the bar never sits transparent over page content at scrollY 0. */}
+      {/* `site-bar__in` takes the page gutter from globals.css. */}
       <header
-      className={`fixed inset-x-0 top-0 z-50 transition-[border-color] duration-200 ${
-        scrolled || open
-          ? 'border-b border-line/80 bg-void/95 backdrop-blur-xl'
-          : 'border-b border-transparent bg-transparent'
-      }`}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
-        {/* wordmark */}
-        <Link href="/" className="group flex items-center gap-2.5" aria-label={`${SITE.name} — home`}>
-          <span className="relative flex h-7 w-7 items-center justify-center border border-red-deep/60 bg-red-ash/20">
-            <span className="animate-pulse-ring absolute inset-0" />
-            <span className="font-mono text-[13px] font-bold text-red-blood">Z</span>
-          </span>
-          <span className="font-mono text-[15px] font-semibold tracking-tight text-ink">
-            writeups
-            <span className="text-red-blood">.zephryx.in</span>
-          </span>
-        </Link>
-
-        {/* desktop nav */}
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
-          {desktopNav.map((item, i) => {
-            const active = !item.external && isActive(item.href);
-            // The parent-site link leaves this origin entirely — a divider
-            // marks where the row stops being this site's pages and starts
-            // being a jump to a sibling one.
-            const startsExternalCluster = item.external && !desktopNav[i - 1]?.external;
-            return (
-              <span key={item.href} className="flex items-center">
-                {startsExternalCluster ? (
-                  <span className="mx-1.5 h-4 w-px bg-line" aria-hidden />
-                ) : null}
-                <NavLink
-                  item={item}
-                  active={active}
-                  className={`group relative flex items-baseline gap-1.5 px-3 py-2 font-mono text-[13px] transition-colors duration-300 ${
-                    active ? 'text-ink' : 'text-ink-faint hover:text-ink-dim'
-                  }`}
-                >
-                  {item.label}
-                  {item.external ? (
-                    <ExternalGlyph className="text-ink-faint/70 group-hover:text-red-blood" />
-                  ) : null}
-                  <span
-                    className={`text-[10px] transition-colors duration-300 ${
-                      active ? 'text-red-blood' : 'text-ink-faint/60 group-hover:text-red-blood'
-                    }`}
-                    aria-hidden
-                  >
-                    {item.cmd}
-                  </span>
-                  <span
-                    className={`absolute inset-x-2.5 bottom-1 h-px origin-left bg-red-blood transition-transform duration-300 ${
-                      active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
-                    }`}
-                  />
-                </NavLink>
-              </span>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2.5">
-          {/* One box for writeups and detections alike. */}
-          <Link
-            href={SEARCH_HREF}
-            aria-label="Search writeups and detections"
-            title="Search everything ( / )"
-            aria-current={isActive(SEARCH_HREF) ? 'page' : undefined}
-            className={`flex h-9 items-center gap-2 border px-2.5 transition-colors duration-300 ${
-              isActive(SEARCH_HREF)
-                ? 'border-red-deep bg-red-ash/25 text-red-blood'
-                : 'border-line text-ink-dim hover:border-red-deep/60 hover:text-red-blood'
-            }`}
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>
-              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-              <path
-                d="M15.5 15.5 21 21"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </svg>
-            <kbd className="hidden font-mono text-[10px] text-ink-faint sm:inline" aria-hidden>
-              /
-            </kbd>
-          </Link>
-
-          <ThemeToggle />
-
-          {/* mobile toggle */}
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            aria-label={open ? 'Close menu' : 'Open menu'}
-            className="flex h-9 w-9 flex-col items-center justify-center gap-1.5 border border-line lg:hidden"
-          >
-            <span
-              className={`h-px w-4 bg-ink transition-all duration-300 ${open ? 'translate-y-[3.5px] rotate-45' : ''}`}
-            />
-            <span
-              className={`h-px w-4 bg-ink transition-all duration-300 ${open ? '-translate-y-[3.5px] -rotate-45' : ''}`}
-            />
-          </button>
-        </div>
-      </div>
-
-      {/* mobile drawer */}
-      <div
-        id="mobile-nav"
-        className={`overflow-hidden border-t border-line/60 bg-void/95 backdrop-blur-xl transition-[max-height,opacity] duration-400 lg:hidden ${
-          open ? 'max-h-[32rem] opacity-100' : 'max-h-0 opacity-0'
+        // Tabbing past the last link would land on the page hidden behind the drawer.
+        onBlur={(e) => {
+          if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+        }}
+        className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${
+          scrolled || open ? 'border-line bg-void' : 'border-transparent'
         }`}
       >
-        <nav className="flex flex-col px-5 py-3" aria-label="Mobile" aria-hidden={!open}>
-          {NAV.map((item, i) => {
-            const active = !item.external && isActive(item.href);
-            const startsExternalCluster = item.external && !NAV[i - 1]?.external;
-            return (
-              <span key={item.href}>
-                {startsExternalCluster ? (
-                  <div className="flex items-center gap-2 pt-2.5 pb-1 font-mono text-[10px] uppercase tracking-wider text-ink-faint">
-                    <span className="h-px flex-1 bg-line/50" aria-hidden />
-                    the zephryx network
-                    <span className="h-px flex-1 bg-line/50" aria-hidden />
-                  </div>
-                ) : null}
-                <NavLink
-                  item={item}
-                  active={active}
-                  tabIndex={open ? undefined : -1}
-                  className={`flex items-center justify-between border-b border-line/50 py-3.5 font-mono text-sm last:border-0 ${
-                    active ? 'text-red-blood' : 'text-ink-dim'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    {item.label}
-                    {item.external ? <ExternalGlyph className="text-ink-faint" /> : null}
-                  </span>
-                  <span className="text-[11px] text-ink-faint" aria-hidden>
-                    {item.cmd}
-                  </span>
-                </NavLink>
-              </span>
-            );
-          })}
-        </nav>
-      </div>
+        <div className="site-bar__in flex h-16 items-center gap-4 lg:gap-6">
+          <Link
+            href="/"
+            className="mr-auto py-2 font-mono text-[clamp(14px,4.2vw,17px)] font-bold tracking-tight text-ink"
+            aria-label={`${SITE.domain}, home`}
+          >
+            {SITE.domain}
+          </Link>
+
+          {/* desktop nav — home is the wordmark, the rest lives in the footer */}
+          <nav className="hidden items-center gap-[clamp(14px,1.8vw,26px)] lg:flex" aria-label="Primary">
+            {NAV.filter((item) => item.primary).map((item) => (
+              <NavLink
+                key={item.href}
+                item={item}
+                active={isActive(item)}
+                className={`group inline-flex items-center gap-1.5 py-2 font-mono text-[15px] font-medium transition-colors hover:text-ink ${
+                  isActive(item)
+                    ? 'text-ink underline decoration-red-blood decoration-2 underline-offset-8'
+                    : 'text-ink-dim'
+                }`}
+              >
+                <Away className="size-[9px] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2.5">
+            <Link
+              href={SEARCH_HREF}
+              aria-label="Search writeups and rules"
+              title="Search (press /)"
+              aria-current={pathname.startsWith('/search') ? 'page' : undefined}
+              className="flex h-11 w-11 items-center justify-center border border-line text-ink-dim transition-colors hover:text-ink aria-[current=page]:border-ink-faint aria-[current=page]:text-ink"
+            >
+              <svg viewBox="0 0 24 24" className="size-[18px] fill-none stroke-current stroke-2" aria-hidden>
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="M15.5 15.5 21 21" strokeLinecap="round" />
+              </svg>
+            </Link>
+            <ThemeToggle />
+
+            {/* mobile toggle */}
+            <button
+              ref={toggleRef}
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-controls="mobile-nav"
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              className="flex h-11 w-11 flex-col items-center justify-center gap-1.5 border border-line lg:hidden"
+            >
+              <span
+                className={`h-px w-4 bg-ink transition-all duration-300 ${open ? 'translate-y-[3.5px] rotate-45' : ''}`}
+              />
+              <span
+                className={`h-px w-4 bg-ink transition-all duration-300 ${open ? '-translate-y-[3.5px] -rotate-45' : ''}`}
+              />
+            </button>
+          </div>
+        </div>
+
+        {/* mobile drawer */}
+        <div
+          id="mobile-nav"
+          className={`overflow-hidden bg-void transition-[max-height,opacity] duration-300 lg:hidden ${
+            open ? 'max-h-[32rem] opacity-100' : 'max-h-0 opacity-0'
+          }`}
+        >
+          {/* Scrolls on its own: on a phone held sideways the list is taller than the
+              screen, and the page behind it is locked. */}
+          <nav
+            className="flex max-h-[calc(100dvh-4rem)] flex-col overflow-y-auto overscroll-contain border-t border-line px-5 py-2 sm:px-8"
+            aria-label="Mobile"
+            aria-hidden={!open}
+            // The route does not change when the tapped link is the page already open.
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest('a')) setOpen(false);
+            }}
+          >
+            {NAV.map((item) => (
+              <NavLink
+                key={item.href}
+                item={item}
+                active={isActive(item)}
+                tabIndex={open ? undefined : -1}
+                className={`flex items-center justify-between border-b border-line py-3.5 font-mono text-[16px] last:border-0 ${
+                  isActive(item) ? 'text-red-blood' : 'text-ink'
+                }`}
+              >
+                <Away className="size-3" />
+              </NavLink>
+            ))}
+          </nav>
+        </div>
       </header>
     </>
   );
