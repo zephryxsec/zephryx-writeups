@@ -38,12 +38,11 @@ export default function Nav() {
       <a
         href="#main"
         className="skip"
-        // On a reading page the text starts below that page's own bar.
+        // On a reading page the text starts below that page's own bar. Moving the focus
+        // instead of following the link keeps `#main` out of the history.
         onClick={(e) => {
-          const text = document.getElementById('text');
-          if (!text) return;
           e.preventDefault();
-          text.focus();
+          (document.getElementById('text') ?? document.getElementById('main'))?.focus();
         }}
       >
         Skip to content

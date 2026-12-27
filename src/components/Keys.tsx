@@ -49,6 +49,7 @@ export function KeyList({ rows = [] }: { rows?: KeyRow[] }) {
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const on = usePref('keys') === 'on';
+  const pathname = usePathname();
 
   const close = useCallback(() => {
     if (list.current?.contains(document.activeElement)) button.current?.focus();
@@ -68,14 +69,26 @@ export function KeyList({ rows = [] }: { rows?: KeyRow[] }) {
     return () => window.removeEventListener(SHOW, show);
   }, []);
 
+  // The site bar stays when the page changes, so its list has to be shut here.
+  useEffect(() => setOpen(false), [pathname]);
+
   useEffect(() => {
     if (!open) return;
     list.current?.focus({ preventScroll: true });
     const away = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
+    // Contents opens in the same corner, so only one of the two is open.
+    for (const other of document.querySelectorAll('details[open]')) other.removeAttribute('open');
+    const otherOpened = (e: Event) => {
+      if ((e.target as HTMLDetailsElement).open) setOpen(false);
+    };
     document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
+    document.addEventListener('toggle', otherOpened, true);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('toggle', otherOpened, true);
+    };
   }, [open]);
 
   return (
@@ -117,7 +130,7 @@ export function KeyList({ rows = [] }: { rows?: KeyRow[] }) {
               </button>
             </li>
           </ul>
-          <button type="button" className="kb-off" aria-pressed={!on} onClick={() => setPref('keys', on ? 'off' : 'on')}>
+          <button type="button" className="kb-off" onClick={() => setPref('keys', on ? 'off' : 'on')}>
             {on ? 'Turn the keys off' : 'The keys are off. Turn them on'}
           </button>
         </div>

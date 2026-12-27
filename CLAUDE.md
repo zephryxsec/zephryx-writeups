@@ -100,8 +100,11 @@ down pixel and Plex fonts, and a row of key buttons along the bottom.
 - **Keys.** `useKeys` in `src/lib/prefs.ts` is the one place that listens. It stays
   quiet while someone types, with a modifier held, and under an open picture. Every key
   has a button that does the same thing, a tooltip that names it, and a row in the keys
-  list. The list also turns the keys off, which WCAG 2.1.4 asks for. A new key needs
-  all of that.
+  list. The list also turns the keys off, which WCAG 2.1.4 asks for, so where the list is
+  hidden (phones, tablets) the keys stop too. A new key needs all of that.
+- **Links to a section on the same page go through the router** (`toSection` in
+  `Reader`, or `next/link`). The router ignores history entries it did not make, so
+  after a plain `#` link, Back from the next page changes the address and nothing else.
 - **Theme, text colour, text size and keys on or off** live in `localStorage` only.
   `PREFS_SCRIPT` in `layout.tsx` sets them before the first paint, so change it and
   `prefs.ts` together. Without a choice the theme follows the device.

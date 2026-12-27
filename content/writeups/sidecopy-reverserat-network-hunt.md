@@ -9,7 +9,7 @@ tags: ['soc-analyst', 'threat-hunting', 'sidecopy', 'reverserat', 'netflow', 'dn
 excerpt: 'A new SideCopy campaign hit the news and I checked its IPs and domain against real flow and DNS telemetry, with no endpoint access. No C2 traffic. One noisy DNS client, some SSH sessions, and a botnet pattern that had nothing to do with it. Here is how I separated signal from noise.'
 opening: 'A threat report drops in the morning. By lunch somebody asks the question every SOC gets: *are we seeing this?*'
 evidence:
-  caption: 'DNS log, the last 12 of 149 queries'
+  caption: 'DNS log, 12 of the 149 queries'
   columns: ['Time', 'Client', 'Type', 'Answer']
   rows:
     - ['30 Sep 10:40:07', 'client-A', 'OTHERS', 'NXDOMAIN']

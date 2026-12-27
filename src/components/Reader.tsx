@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { changeSize, useKeys } from '@/lib/prefs';
 import { SITE } from '@/lib/site';
 import type { TocEntry } from '@/lib/toc';
@@ -11,6 +12,12 @@ import { KeyList, ThemeButton } from './Keys';
 /** One block on the rail stands for about this many words. */
 const WORDS_PER_BLOCK = 50;
 const MOST_BLOCKS = 24;
+
+/** The next Tab goes on from this heading, not from where the reader was before. */
+function land(heading: HTMLElement) {
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
 
 /**
  * The reading page around a writeup or a rule: a bar that stays on screen, a rail
@@ -31,6 +38,7 @@ export default function Reader({
   words: number[];
   children: ReactNode;
 }) {
+  const router = useRouter();
   const bar = useRef<HTMLElement>(null);
   const text = useRef<HTMLElement>(null);
   const contents = useRef<HTMLDetailsElement>(null);
@@ -89,9 +97,22 @@ export default function Reader({
     const to = by > 0 ? heads.find((h) => y(h) > edge + 12) : heads.filter((h) => y(h) < edge - 12).pop();
     if (!to) return void (by < 0 && window.scrollTo({ top: 0, behavior: 'instant' }));
     window.scrollBy({ top: y(to) - edge, behavior: 'instant' });
-    // The next Tab goes on from here, not from where the reader was before.
-    to.tabIndex = -1;
-    to.focus({ preventScroll: true });
+    land(to);
+  };
+
+  /**
+   * Links to a section go through the router. It ignores history entries it did not
+   * make, so after a plain `#` link, Back from the next page would change the address
+   * and leave the wrong text on screen.
+   */
+  const toSection = (e: MouseEvent) => {
+    const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const to = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (!to) return;
+    e.preventDefault();
+    router.push(link.hash);
+    land(to);
   };
 
   const shut = () => {
@@ -101,7 +122,11 @@ export default function Reader({
     list.open = false;
   };
   const flipContents = () => {
-    if (contents.current) contents.current.open = !contents.current.open;
+    const list = contents.current;
+    if (!list) return;
+    if (list.open) return shut();
+    list.open = true;
+    (list.querySelector<HTMLElement>('[aria-current]') ?? list.querySelector('a'))?.focus();
   };
   useEffect(() => {
     const away = (e: PointerEvent) => {
@@ -130,7 +155,7 @@ export default function Reader({
   });
 
   return (
-    <div className="rd" data-focus={focus || undefined}>
+    <div className="rd" data-focus={focus || undefined} onClick={toSection}>
       <header ref={bar} className="rd-bar">
         <div>
           <Link href="/" className="bar-home" aria-label={`${SITE.domain}, home`}>

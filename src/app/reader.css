@@ -58,7 +58,8 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .kb-hint button { min-height: 32px; color: var(--color-ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-red-core); text-underline-offset: 5px; cursor: pointer; }
 .kb-hint button:hover { color: var(--color-red-blood); }
 [data-keys='off'] .kb-hint { display: none; }
-@media (max-width: 760px), (hover: none) and (pointer: coarse) { .kb-only { display: none; } }
+/* Phones and tablets. lib/prefs.ts stops the keys wherever this hides their list. */
+@media (max-width: 520px), (hover: none) and (pointer: coarse) { .kb-only { display: none; } }
 
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 32px; padding: 32px var(--page-g) 28px; font-size: 15.5px; color: var(--color-ink-dim); }
 .foot nav { display: flex; flex-wrap: wrap; gap: 8px 28px; }
@@ -165,6 +166,15 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
   .rd-bar .rd-toc nav { right: 16px; top: 74px; }
 }
 @media print {
+  /* Ink on paper, whatever the reader chose for the screen. */
+  :root {
+    color-scheme: light !important;
+    --color-void: #fff !important; --color-abyss: #fff !important; --color-surface: #fff !important;
+    --color-ink: #000 !important; --color-ink-dim: #444 !important; --color-ink-faint: #444 !important;
+    --color-line: #bbb !important; --color-edge: #777 !important;
+    --color-red-core: #b81230 !important; --color-red-blood: #b81230 !important;
+  }
+  .prose th { background: none !important; color: inherit !important; }
   .bar, .rd-bar, .rd-rail, .js-only, .kb-hint, .foot { display: none !important; }
 }
 
