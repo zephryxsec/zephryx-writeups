@@ -10,6 +10,7 @@ severity: 'high'
 status: 'test'
 tags: ['psexec', 'lateral-movement', 'active-directory', 'service-creation']
 writeup: 'ad-killchain-lab'
+section: 'remote-service-creation'
 excerpt: 'PsExec and its lookalikes all land on the same primitive: drop a binary over ADMIN$, register it as a service, run it. That install gets logged whether the tool hides anything else or not.'
 ---
 

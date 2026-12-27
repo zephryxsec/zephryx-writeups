@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { getAllSlugs, getWriteup, formatDate } from '@/lib/writeups';
-import { getDetectionsForWriteup } from '@/lib/detections';
+import { getAllSlugs, getAllWriteups, getWriteup, formatDate } from '@/lib/writeups';
+import { getRulesForWriteup } from '@/lib/detections';
 import { attackUrl, techniqueName } from '@/lib/attack';
 import { SEVERITY_STYLE } from '@/lib/severity';
+import { bodyParts, sectionWords } from '@/lib/toc';
 import { SITE } from '@/lib/site';
 import { buildMetadata } from '@/lib/metadata';
-import PageSignal from '@/components/PageSignal';
-import ContentToc from '@/components/ContentToc';
+import CopyValue from '@/components/CopyValue';
+import { KeyHint } from '@/components/Keys';
 import ProseBody from '@/components/ProseBody';
+import Reader from '@/components/Reader';
 
 type Params = { slug: string };
 
@@ -41,7 +43,27 @@ export default async function WriteupPage({ params }: { params: Promise<Params> 
   const w = getWriteup(slug);
   if (!w) notFound();
 
-  const detections = getDetectionsForWriteup(w.slug);
+  const rules = getRulesForWriteup(w.slug, w.toc);
+  const beside = Object.fromEntries(
+    rules.flatMap((r) =>
+      r.section
+        ? [
+            [
+              r.section,
+              <aside key={r.slug} className="rd-card" aria-label={`Rule ${r.ruleId}`}>
+                <b>{r.ruleId}</b>
+                <Link href={`/detections/${r.slug}/`}>{r.title}</Link>
+                {r.code ? <CopyValue value={r.code} label={`rule ${r.ruleId}`} text="Copy rule" /> : null}
+              </aside>,
+            ],
+          ]
+        : [],
+    ),
+  );
+
+  // The next older one, and after the oldest the newest again.
+  const all = getAllWriteups();
+  const next = all[(all.findIndex((x) => x.slug === w.slug) + 1) % all.length];
 
   /**
    * TechArticle structured data — gives Google enough to show this as an
@@ -65,101 +87,81 @@ export default async function WriteupPage({ params }: { params: Promise<Params> 
   };
 
   return (
-    <article className="wr-art">
+    <Reader title={w.seoTitle ?? w.title} minutes={w.readingMinutes} toc={w.toc} words={sectionWords(w.html)}>
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd).replace(/</g, '\\u003c') }}
       />
 
-      <header className="pg-hero">
-        <PageSignal text={w.slug} caption={`On air in bits: ${w.slug}`} />
-        <p>
-          <Link href="/writeups/" className="pg-in">
-            All writeups
-          </Link>
-        </p>
+      <header className="rd-head">
         <h1>{w.title}</h1>
-        {w.excerpt ? <p className="pg-lede">{w.excerpt}</p> : null}
+        <p className="rd-by">
+          <span>
+            {w.category}, {w.difficulty.toLowerCase()}
+          </span>
+          <span>By {SITE.parentName}</span>
+          <time dateTime={w.date}>{formatDate(w.date)}</time>
+          <span>{w.readingMinutes} min</span>
+        </p>
+        <KeyHint>
+          Press <kbd>j</kbd> for the next section, <kbd>k</kbd> to go back, <kbd>c</kbd> for contents.
+        </KeyHint>
       </header>
 
-      <dl className="wr-facts">
-        <div>
-          <dt>Type</dt>
-          <dd>
-            {w.category}, {w.difficulty.toLowerCase()}
-          </dd>
-        </div>
-        <div>
-          <dt>Published</dt>
-          <dd>
-            {formatDate(w.date)}, {w.readingMinutes} min read
-          </dd>
-        </div>
-        {w.techniques.length ? (
-          <div>
-            <dt>ATT&amp;CK techniques</dt>
-            <dd>
+      <ProseBody parts={bodyParts(w.html, new Set(Object.keys(beside)))} beside={beside} />
+
+      <footer className="rd-end">
+        <p className="rd-eof" aria-hidden="true">
+          --[ EOF
+        </p>
+        <dl className="rd-facts">
+          {rules.length ? (
+            <div>
+              <dt>{rules.length === 1 ? 'The rule for this' : 'The rules for this'}</dt>
+              {rules.map((r) => (
+                <dd key={r.slug}>
+                  <Link href={`/detections/${r.slug}/`}>{r.title}</Link>
+                  <span className="rd-tags">
+                    {r.ruleId} <span className={SEVERITY_STYLE[r.severity]}>{r.severity}</span>
+                  </span>
+                </dd>
+              ))}
+            </div>
+          ) : null}
+          {w.techniques.length ? (
+            <div>
+              <dt>ATT&amp;CK</dt>
               {w.techniques.map((t) => (
-                <span key={t} className="block">
+                <dd key={t}>
                   <a href={attackUrl(t)} target="_blank" rel="noopener noreferrer">
                     {t} {techniqueName(t)}
                   </a>
-                </span>
+                </dd>
               ))}
+            </div>
+          ) : null}
+          {w.tags.length ? (
+            <div>
+              <dt>Tags</dt>
+              <dd>{w.tags.join(', ')}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Found a mistake?</dt>
+            {/* Contact lives on zephryx.in. This site collects nothing. */}
+            <dd>
+              <a href={`${SITE.parentUrl}/handshake/`}>Write to me</a> and tell me what I got wrong.
             </dd>
           </div>
-        ) : null}
-        {w.tags.length ? (
-          <div>
-            <dt>Tags</dt>
-            <dd>{w.tags.join(', ')}</dd>
-          </div>
-        ) : null}
-      </dl>
-
-      <div className="wr-body">
-        <ContentToc toc={w.toc} />
-        <ProseBody html={w.html} />
-      </div>
-
-      {detections.length ? (
-        <section className="pg-row border-t border-line">
-          <header>
-            <h2>The rule that answers this</h2>
-            <p>Everything above is the attack. This is what I wrote afterwards, so the same path sets off an alert next time.</p>
-          </header>
-          <ul className="wr-items">
-            {detections.map((d) => (
-              <li key={d.slug}>
-                <div>
-                  <h3>
-                    <Link href={`/detections/${d.slug}/`}>{d.title}</Link>
-                  </h3>
-                  <p className="wr-meta">
-                    <span className={SEVERITY_STYLE[d.severity]}>{d.severity}</span> {d.ruleId}, {d.logsource}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section className="pg-end">
-        <h2>Found this useful, or found a mistake?</h2>
-        <p>Trade notes, tell me what I got wrong, or just say hello.</p>
-        <div className="pg-actions">
-          {/* Contact lives on zephryx.in. This site collects nothing. */}
-          <a href={`${SITE.parentUrl}/handshake/`} target="_blank" rel="noopener noreferrer external" className="pg-btn">
-            Write to me
-            <span className="sr-only"> — on zephryx.in, opens in a new tab</span>
-          </a>
-          <Link href="/writeups/" className="pg-btn">
-            More writeups
+        </dl>
+        {next.slug !== w.slug ? (
+          <Link href={`/writeups/${next.slug}/`} className="rd-next">
+            <span>Next, {next.readingMinutes} min</span>
+            <b>{next.title}</b>
           </Link>
-        </div>
-      </section>
-    </article>
+        ) : null}
+      </footer>
+    </Reader>
   );
 }

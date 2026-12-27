@@ -10,6 +10,7 @@ severity: 'low'
 status: 'experimental'
 tags: ['pass-the-hash', 'lateral-movement', 'active-directory', 'ntlm']
 writeup: 'ad-killchain-lab'
+section: 'pass-the-hash'
 excerpt: 'NTLM logons happen for ordinary reasons on most domains, which is exactly why this rule ships at low severity — it only earns its keep once you have baselined which accounts and hosts should be seeing it at all.'
 ---
 

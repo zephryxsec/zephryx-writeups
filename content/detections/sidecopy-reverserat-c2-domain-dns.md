@@ -10,6 +10,7 @@ severity: 'high'
 status: 'test'
 tags: ['sidecopy', 'reverserat', 'dns', 'ioc', 'command-and-control', 'soc']
 writeup: 'sidecopy-reverserat-network-hunt'
+section: 'finding-2-the-dns-client-that-asked-149-times'
 excerpt: 'A lookup for a published C2 domain is a lead, not a verdict. One rule fires on the query, a second only when the name actually resolves, and a triage query tells a forwarder on a schedule apart from a machine that wants to connect.'
 ---
 

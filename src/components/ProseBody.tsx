@@ -1,34 +1,40 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { copyText, downloadText } from '@/lib/browser';
+import type { BodyPart } from '@/lib/toc';
 import ImageViewer, { type ViewerImage } from './ImageViewer';
+
+/**
+ * One part of the text. The markup object stays the same between renders: React
+ * parses the whole part again when it changes, which would drop focus and reload
+ * every picture.
+ */
+const Part = memo(function Part({ html }: { html: string }) {
+  const markup = useMemo(() => ({ __html: html }), [html]);
+  return <div className="prose" dangerouslySetInnerHTML={markup} />;
+});
 
 /** How long a button holds its "copied" / "saved" state before reverting. */
 const RESET_MS = 2200;
 
 /**
- * Renders a long-form body — writeup or detection — and wires the copy and
- * download controls that lib/codeblock.ts bakes into every fenced block.
+ * Renders a long-form body, writeup or rule, cut into parts by lib/toc.ts, and
+ * wires the copy and download controls that lib/codeblock.ts bakes into every
+ * fenced block. `beside` is what stands next to a part, by heading id.
  *
- * One delegated listener covers every block on the page, and the controls stay
- * hidden until this component mounts (`prose--interactive`), so a
- * reader without JavaScript sees the plain text instead of dead buttons.
+ * One delegated listener covers every block on the page. The controls carry
+ * `js-only`, so a reader without JavaScript sees the plain text instead of dead
+ * buttons.
  */
-export default function ProseBody({ html }: { html: string }) {
+export default function ProseBody({ parts, beside = {} }: { parts: BodyPart[]; beside?: Record<string, ReactNode> }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [interactive, setInteractive] = useState(false);
   const [image, setImage] = useState<ViewerImage | null>(null);
-  // Stable object: React re-parses the whole article whenever this prop's
-  // identity changes, which would drop focus and reload every node.
-  const markup = useMemo(() => ({ __html: html }), [html]);
   const closeImage = useCallback(() => setImage(null), []);
 
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
-
-    setInteractive(true);
 
     // Button → pending revert. Keyed by element so a second click on the same
     // button restarts its timer instead of leaving a stale one to fire early.
@@ -94,14 +100,14 @@ export default function ProseBody({ html }: { html: string }) {
       if (button.dataset.codeAction === 'download') {
         if (!filename) return;
         downloadText(filename, code);
-        flash(button, 'saved', 'done', `Downloaded ${filename}`);
+        flash(button, 'Saved', 'done', `Downloaded ${filename}`);
         return;
       }
 
       void copyText(code).then((ok) =>
         flash(
           button,
-          ok ? 'copied' : 'failed',
+          ok ? 'Copied' : 'Failed',
           ok ? 'done' : 'error',
           ok
             ? `Copied ${filename ?? 'the code block'} to the clipboard`
@@ -126,11 +132,14 @@ export default function ProseBody({ html }: { html: string }) {
       surface.
     */
     <>
-      <div
-        ref={ref}
-        className={`prose ${interactive ? 'prose--interactive' : ''}`}
-        dangerouslySetInnerHTML={markup}
-      />
+      <div ref={ref}>
+        {parts.map(({ id, html }) => (
+          <section key={id ?? 'start'} className={html.startsWith('<h3') ? 'rd-part is-sub' : 'rd-part'}>
+            <Part html={html} />
+            {id ? beside[id] : null}
+          </section>
+        ))}
+      </div>
       {image ? <ImageViewer image={image} onClose={closeImage} /> : null}
     </>
   );

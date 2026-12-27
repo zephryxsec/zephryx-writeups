@@ -46,41 +46,21 @@ export const PROFILES: readonly string[] = [
   'https://tryhackme.com/p/zephryx',
 ];
 
-/**
- * Navigation. `primary` items are words in the desktop bar; Home is the
- * wordmark there and Search is the icon button. `external` marks another site,
- * opened in a new tab.
- */
+/** The links in the bar. Home is the wordmark there, and Search is an icon. */
 export const NAV = [
-  { href: '/', label: 'Home', external: false, primary: false },
-  { href: '/writeups/', label: 'Writeups', external: false, primary: true },
-  { href: '/detections/', label: 'Detections', external: false, primary: true },
-  { href: '/matrix/', label: 'ATT&CK board', external: false, primary: true },
-  { href: '/search/', label: 'Search', external: false, primary: false },
-  { href: SITE.parentUrl, label: 'zephryx.in', external: true, primary: true },
+  { href: '/writeups/', label: 'Writeups' },
+  { href: '/detections/', label: 'Detections' },
+  { href: '/matrix/', label: 'ATT&CK board' },
+  { href: SITE.parentUrl, label: 'zephryx.in' },
 ] as const;
 
 /**
- * Secondary destinations: reachable from the footer, deliberately kept out of
- * the primary nav so it stays legible.
- *
- * `asset: true` marks a static file that lives outside the router — those must
- * be rendered as a plain anchor, because client-side navigation cannot serve
- * them and would 404 into the app shell.
+ * The footer: the other sites of the network, one job each, and the feed. The feed
+ * is a static file outside the router, so these are plain anchors, not `Link`.
  */
-export const FOOTER_LINKS = [
-  { href: '/feed.xml', label: 'RSS feed', asset: true },
-] as const;
-
-/**
- * The rest of the network, for the footer's cross-site column.
- *
- * Every sibling site links back to the others rather than pretending to be
- * the whole of Zephryx — `zephryx.in` is the hub and the other three are
- * one job each.
- */
-export const NETWORK = [
-  { href: 'https://zephryx.in', label: 'zephryx.in', blurb: 'Portfolio & tooling' },
-  { href: 'https://academy.zephryx.in', label: 'academy.zephryx.in', blurb: 'Training' },
-  { href: 'https://security.zephryx.in', label: 'security.zephryx.in', blurb: 'Pentest services' },
+export const FOOTER = [
+  { href: SITE.parentUrl, label: 'Portfolio' },
+  { href: 'https://academy.zephryx.in', label: 'Academy' },
+  { href: 'https://security.zephryx.in', label: 'Services' },
+  { href: '/feed.xml', label: 'RSS' },
 ] as const;

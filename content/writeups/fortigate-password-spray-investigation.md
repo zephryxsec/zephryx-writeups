@@ -7,6 +7,7 @@ difficulty: 'Medium'
 techniques: ['T1110.003']
 tags: ['soc-analyst', 'threat-hunting', 'fortinet', 'password-spray', 'siem']
 excerpt: 'A real SOC investigation, step by step. 19 rotating IPs tried to break into a firewall admin login. Here is how I checked if it actually worked — and found a bigger problem than the alert itself.'
+opening: 'It was a normal night shift. Chai on the table, SIEM dashboard open in one tab. Then a high severity alert came in.'
 ---
 
 It was a normal night shift. Chai on the table, SIEM dashboard open in one tab.

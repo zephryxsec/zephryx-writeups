@@ -48,7 +48,7 @@ export default function MatrixPage() {
           <h2>What this board isn&apos;t claiming</h2>
           <p>It tracks what I have run and written up myself. It says nothing about anyone&apos;s defences.</p>
         </header>
-        <ul className="pg-list pg-list--num">
+        <ul className="pg-list">
           <li>
             <b>1</b>
             <div>

@@ -10,6 +10,7 @@ severity: 'high'
 status: 'test'
 tags: ['kerberoasting', 'active-directory', 'credential-access', 'kerberos']
 writeup: 'ad-killchain-lab'
+section: 'kerberoasting'
 excerpt: 'A single account requesting eight or more service tickets encrypted with RC4 in a five-minute window is not a normal workday — it is a Kerberoasting tool working through every SPN in the domain.'
 ---
 

@@ -10,6 +10,7 @@ severity: 'high'
 status: 'test'
 tags: ['password-spray', 'fortinet', 'credential-access', 'perimeter', 'soc']
 writeup: 'fortigate-password-spray-investigation'
+section: 'step-3-check-the-alert-s-own-logic-do-not-just-believe-it'
 excerpt: 'Counting failed admin logins per source IP misses the attack entirely — the whole point of a spray is that no single IP looks busy. Count distinct sources against one account, then go looking for the success you did not expect.'
 ---
 

@@ -7,6 +7,7 @@ difficulty: 'Medium'
 techniques: ['T1556.006']
 tags: ['broken-access-control', 'authentication', 'bug-bounty', 'web', 'mfa-bypass']
 excerpt: 'The password-reset OTP check lived entirely in a JSON response the client was trusted to report honestly. Capture one successful response, replay it over a failed one, and the verification step disappears.'
+opening: 'Not every bypass needs a clever payload. This one needed a proxy, some patience, and a target whose password-reset flow trusted the client to be honest.'
 ---
 
 Not every bypass needs a clever payload. This one needed a proxy, some patience,

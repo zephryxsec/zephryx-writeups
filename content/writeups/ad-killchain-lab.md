@@ -7,6 +7,7 @@ difficulty: 'Hard'
 techniques: ['T1558.003', 'T1558.004', 'T1550.002', 'T1021.002', 'T1047', 'T1003.006', 'T1558.001']
 tags: ['active-directory', 'kerberos', 'lateral-movement', 'dcsync', 'sigma', 'detection-engineering', 'purple-team']
 excerpt: 'Every detection I had written up to this point covered one technique in isolation. So I built a small AD lab, ran a full attack chain end to end — Kerberoasting through Golden Ticket — and wrote a rule for each stage.'
+opening: 'A real attacker doesn''t stop at Kerberoasting. They crack the hash, use it to move laterally, and if the domain lets them, they end up running DCSync.'
 ---
 
 Every detection on this site so far has been a response to one specific

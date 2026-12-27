@@ -52,7 +52,7 @@ export default function ImageViewer({
   }, [image]);
 
   const button =
-    'min-h-11 border border-line px-4 font-mono text-[15px] text-ink-dim transition-colors hover:border-red-deep hover:text-ink';
+    'min-h-11 border border-edge px-4 font-mono text-[15px] text-ink transition-colors hover:border-ink';
 
   return (
     <dialog
@@ -64,11 +64,11 @@ export default function ImageViewer({
       <div className="flex shrink-0 items-center justify-end gap-2 border-b border-line p-2">
         {canZoom ? (
           <button type="button" className={button} onClick={() => setZoomed((v) => !v)}>
-            {zoomed ? 'fit to screen' : 'zoom in'}
+            {zoomed ? 'Fit to screen' : 'Zoom in'}
           </button>
         ) : null}
         <button type="button" className={button} onClick={() => dialogRef.current?.close()}>
-          close
+          Close
         </button>
       </div>
       <div
