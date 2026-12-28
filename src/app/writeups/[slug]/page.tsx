@@ -1,19 +1,24 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { getAllSlugs, getAllWriteups, getWriteup, formatDate } from '@/lib/writeups';
+import { getAllSlugs, getNext, getWriteup, formatDate } from '@/lib/writeups';
 import { getRulesForWriteup } from '@/lib/detections';
 import { attackUrl, techniqueName } from '@/lib/attack';
-import { SEVERITY_STYLE } from '@/lib/severity';
-import { bodyParts, sectionWords } from '@/lib/toc';
+import { bodyParts, readerParts } from '@/lib/toc';
 import { SITE } from '@/lib/site';
 import { buildMetadata } from '@/lib/metadata';
-import CopyValue from '@/components/CopyValue';
-import { KeyHint } from '@/components/Keys';
+import CopyValue, { CopyRow } from '@/components/CopyValue';
 import ProseBody from '@/components/ProseBody';
 import Reader from '@/components/Reader';
+import WordBoxes from '@/components/WordBoxes';
 
 type Params = { slug: string };
+
+/** The part of a rule that does the counting, as it stands in the file. Not every rule has one. */
+function counting(code: string | null): string[] {
+  const block = code?.match(/^correlation:\n((?:[ \t].*\n)+)/m)?.[1];
+  return block ? block.trimEnd().split('\n').map((line) => line.replace(/^ {2}/, '')) : [];
+}
 
 /** Statically enumerate every writeup for the export build. */
 export function generateStaticParams(): Params[] {
@@ -51,9 +56,29 @@ export default async function WriteupPage({ params }: { params: Promise<Params> 
             [
               r.section,
               <aside key={r.slug} className="rd-card" aria-label={`Rule ${r.ruleId}`}>
-                <b>{r.ruleId}</b>
-                <Link href={`/detections/${r.slug}/`}>{r.title}</Link>
-                {r.code ? <CopyValue value={r.code} label={`rule ${r.ruleId}`} text="Copy rule" /> : null}
+                <div>
+                  <p className="rd-card-name">
+                    The{' '}
+                    <button type="button" className="term" popoverTarget="word-sigma">
+                      Sigma
+                    </button>{' '}
+                    rule I wrote after this
+                  </p>
+                  <p>{r.title}</p>
+                </div>
+                {counting(r.code).length ? (
+                  <pre tabIndex={0}>
+                    {counting(r.code).map((line, i) => (
+                      <span key={i} data-hot={/^\s*(?:gte|gt):/.test(line) || undefined}>
+                        {`${line}\n`}
+                      </span>
+                    ))}
+                  </pre>
+                ) : null}
+                <div className="rd-card-do">
+                  {r.code ? <CopyValue value={r.code} label={`rule ${r.ruleId}`} text="Copy rule" /> : null}
+                  <Link href={`/detections/${r.slug}/`}>Open rule</Link>
+                </div>
               </aside>,
             ],
           ]
@@ -61,9 +86,8 @@ export default async function WriteupPage({ params }: { params: Promise<Params> 
     ),
   );
 
-  // The next older one, and after the oldest the newest again.
-  const all = getAllWriteups();
-  const next = all[(all.findIndex((x) => x.slug === w.slug) + 1) % all.length];
+  const words = Object.keys(beside).length ? [...new Set([...w.words, 'sigma'])] : w.words;
+  const upNext = getNext(w.slug);
 
   /**
    * TechArticle structured data — gives Google enough to show this as an
@@ -79,7 +103,7 @@ export default async function WriteupPage({ params }: { params: Promise<Params> 
     description: w.excerpt,
     image: `${SITE.url}/opengraph-image`,
     datePublished: w.date,
-    dateModified: w.date,
+    dateModified: w.corrected ?? w.date,
     author: { '@type': 'Person', name: SITE.name, url: SITE.url },
     publisher: { '@type': 'Person', name: SITE.name, url: SITE.url },
     mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE.url}/writeups/${w.slug}/` },
@@ -87,7 +111,14 @@ export default async function WriteupPage({ params }: { params: Promise<Params> 
   };
 
   return (
-    <Reader title={w.seoTitle ?? w.title} minutes={w.readingMinutes} toc={w.toc} words={sectionWords(w.html)}>
+    <Reader
+      title={w.seoTitle ?? w.title}
+      minutes={w.readingMinutes}
+      toc={w.toc}
+      parts={readerParts(w.html, w.toc)}
+      slug={w.slug}
+      asks={w.html.includes('<section class="call"')}
+    >
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger
@@ -98,69 +129,68 @@ export default async function WriteupPage({ params }: { params: Promise<Params> 
         <h1>{w.title}</h1>
         <p className="rd-by">
           <span>
-            {w.category}, {w.difficulty.toLowerCase()}
+            By {SITE.parentName}, <time dateTime={w.date}>{formatDate(w.date)}</time>
           </span>
-          <span>By {SITE.parentName}</span>
-          <time dateTime={w.date}>{formatDate(w.date)}</time>
-          <span>{w.readingMinutes} min</span>
+          <span>
+            {w.topics.join(', ')}, {w.difficulty.toLowerCase()}, {w.readingMinutes} min read
+          </span>
+          {w.corrected ? (
+            <span>
+              Corrected <time dateTime={w.corrected}>{formatDate(w.corrected)}</time>
+            </span>
+          ) : null}
         </p>
-        <KeyHint>
-          Press <kbd>j</kbd> for the next section, <kbd>k</kbd> to go back, <kbd>c</kbd> for contents.
-        </KeyHint>
+        {w.short.length ? (
+          <section className="rd-short" aria-labelledby="rd-short">
+            <h2 id="rd-short">In short</h2>
+            {w.short.map(({ name, text }) => (
+              <div key={name}>
+                <h3>{name}</h3>
+                <p>{text}</p>
+              </div>
+            ))}
+          </section>
+        ) : null}
+        {w.words.length ? <p className="rd-hint">Tap a dotted word to see what it means.</p> : null}
       </header>
 
       <ProseBody parts={bodyParts(w.html, new Set(Object.keys(beside)))} beside={beside} />
+      <WordBoxes words={words} />
 
       <footer className="rd-end">
-        <p className="rd-eof" aria-hidden="true">
-          --[ EOF
-        </p>
-        <dl className="rd-facts">
-          {rules.length ? (
-            <div>
-              <dt>{rules.length === 1 ? 'The rule for this' : 'The rules for this'}</dt>
-              {rules.map((r) => (
-                <dd key={r.slug}>
-                  <Link href={`/detections/${r.slug}/`}>{r.title}</Link>
-                  <span className="rd-tags">
-                    {r.ruleId} <span className={SEVERITY_STYLE[r.severity]}>{r.severity}</span>
-                  </span>
-                </dd>
-              ))}
-            </div>
-          ) : null}
-          {w.techniques.length ? (
-            <div>
-              <dt>ATT&amp;CK</dt>
-              {w.techniques.map((t) => (
-                <dd key={t}>
-                  <a href={attackUrl(t)} target="_blank" rel="noopener noreferrer">
-                    {t} {techniqueName(t)}
-                  </a>
-                </dd>
-              ))}
-            </div>
-          ) : null}
-          {w.tags.length ? (
-            <div>
-              <dt>Tags</dt>
-              <dd>{w.tags.join(', ')}</dd>
-            </div>
-          ) : null}
-          <div>
-            <dt>Found a mistake?</dt>
-            {/* Contact lives on zephryx.in. This site collects nothing. */}
-            <dd>
-              <a href={`${SITE.parentUrl}/handshake/`}>Write to me</a> and tell me what I got wrong.
-            </dd>
+        {upNext ? (
+          <div className="rd-next">
+            <p>{upNext.topic ? `Next writeup, also ${upNext.topic}` : 'Next writeup'}</p>
+            <h2>{upNext.next.question}</h2>
+            <p>
+              {upNext.next.seoTitle ?? upNext.next.title}, {upNext.next.difficulty.toLowerCase()}
+            </p>
+            <Link href={`/writeups/${upNext.next.slug}/`} className="pg-btn">
+              Read it, {upNext.next.readingMinutes} min
+            </Link>
           </div>
-        </dl>
-        {next.slug !== w.slug ? (
-          <Link href={`/writeups/${next.slug}/`} className="rd-next">
-            <span>Next, {next.readingMinutes} min</span>
-            <b>{next.title}</b>
-          </Link>
         ) : null}
+        <div className="rd-rows">
+          {rules.map((r) => (
+            <Link key={r.slug} href={`/detections/${r.slug}/`}>
+              <span>{r.title}</span>
+              <span className="is-code">{r.ruleId}</span>
+            </Link>
+          ))}
+          {w.techniques.map((t) => (
+            <a key={t} href={attackUrl(t)} target="_blank" rel="noopener noreferrer">
+              <span>{techniqueName(t)}</span>
+              <span className="is-code">{t}</span>
+            </a>
+          ))}
+          <CopyRow label="Copy the link" value={`${SITE.url}/writeups/${w.slug}/`} show={SITE.domain} />
+          <CopyRow label="Read it in your terminal" value={`curl ${SITE.url}/${w.id}.txt`} show={`curl …/${w.id}.txt`} />
+          {/* Contact lives on zephryx.in. This site collects nothing. */}
+          <a href={`${SITE.parentUrl}/handshake/`}>
+            <span>Found a mistake?</span>
+            <span>Write to me</span>
+          </a>
+        </div>
       </footer>
     </Reader>
   );

@@ -55,17 +55,23 @@ Markdown under `content/`, rendered at build time.
   copy and download controls attached automatically.
 
 Frontmatter drives the home page, the indexes, the ATT&CK board and the search
-index; see an existing file in either directory for the shape. Three fields are
-easy to miss:
+index; see an existing file in either directory for the shape. Easy to miss:
 
-- `opening` (writeups, needed): the line the home page shows in big type. Copy it
-  from the text word for word, 200 characters at most. `*...*` marks the part that
-  goes in the red block.
-- `evidence` (writeups, optional): a `caption`, `columns` and `rows` with a few real
-  rows from the writeup. The home page shows it for the newest writeup. Without it,
-  the list of sections is shown.
+- `id` (writeups, needed): a short name such as `fortigate`. It is the address of the
+  plain text version (`/fortigate.txt`), and `src/components/Art.tsx` needs a drawing
+  with the same name.
+- `topics` (writeups, needed): one or more of `SOC`, `Active Directory`, `Web`, `CTF`.
+- `question` (writeups, needed): what the writeup answers, 100 characters at most. The
+  home page and the link to the next writeup show it.
+- `short` (writeups, optional): the answer at the top, as three `label: text` lines.
+- `corrected` (writeups, optional): the day a mistake in the text was corrected.
 - `section` (detections, optional): the heading id in the writeup that the rule came
   from, such as `step-2-kerberoasting`. The rule is then shown beside that section.
+
+A writeup can also ask the reader a question (`:::call`), draw numbers as dots
+(`:::count`, `:::groups`), explain a word (`[SIEM](word:siem)`, from `src/lib/words.ts`)
+and give a heading a shorter name for the contents (`## Heading {Short name}`).
+`fortigate-password-spray-investigation.md` uses all of them.
 
 ## Deploy
 

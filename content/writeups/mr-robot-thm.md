@@ -6,14 +6,20 @@ difficulty: 'Medium'
 techniques: ['T1110.003', 'T1110.001', 'T1110.002', 'T1505.003', 'T1548.001']
 tags: ['thm', 'ctf', 'web', 'wordpress', 'privesc']
 excerpt: 'A wordlist hiding inside robots.txt, a WordPress login that never rate-limited Hydra, and an old SUID nmap binary that hands you root the moment you type !sh.'
-opening: 'This was my first proper TryHackMe box that I sat down and did start to finish, no hints, no walkthrough open in another tab.'
+id: 'mr-robot'
+topics: ['Web', 'CTF']
+question: 'Three keys on the box, and the first one is in plain sight. Where do you look?'
+short:
+  How I got in: 'robots.txt gave away a wordlist, and one word in it was the password of a WordPress admin.'
+  How I got root: 'An old nmap that always runs as root. Its interactive mode opens a root shell.'
+  What went wrong: 'A leaked wordlist, a weak login and a forgotten SUID program.'
 ---
 
 This was my first proper TryHackMe box that I sat down and did start to
 finish, no hints, no walkthrough open in another tab. Mr. Robot: 1 is an old
-room but it is still a really good one to learn the basics — enumeration,
-brute forcing a WordPress login, getting a shell through a template, and
-then a classic SUID privesc at the end. Writing this down mainly so I don't
+room but it is still a really good one to learn the basics — [enumeration](word:enumeration),
+[brute forcing](word:brute-force) a WordPress login, getting a shell through a template, and
+then a classic SUID [privesc](word:privesc) at the end. Writing this down mainly so I don't
 forget my own steps, but sharing it here in case it helps someone else who
 is stuck on the same box.
 
@@ -100,7 +106,7 @@ dirb http://10.49.158.138 /usr/share/wordlists/dirbuster/directory-list-2.3-smal
 ![dirb results listing discovered paths.](/writeups/mr-robot-thm/09-dirb-results.png)
 
 Out of everything dirb found, one entry caught my eye straightaway:
-`robots.txt`.
+[`robots.txt`](word:robots-txt).
 
 ![Contents of robots.txt.](/writeups/mr-robot-thm/10-robots-txt.png)
 
@@ -179,7 +185,19 @@ of repeats, I cleaned it up into a smaller `unique.txt` file:
 > just in case, but that did not go anywhere. Port 80 turned out to be the
 > real way in.
 
-## Brute forcing the login with Hydra
+## Brute forcing the login with Hydra {Hydra on the login}
+
+:::call You have a wordlist, but no username and no password. What do you try first?
+- One made-up password, with every word as the username.
+  That is the way in.
+  A wrong name gets “Invalid username”, so the right one stands out.
+- Every username with every password.
+  You would wait for months.
+  The list has 11,452 words. That makes 131 million pairs.
+- The user admin, with every word as the password.
+  There is no admin here.
+  The page had already answered admin with “Invalid username”.
+:::
 
 With a smaller, cleaner wordlist ready, I pointed Hydra at the WordPress
 login form:
@@ -253,7 +271,7 @@ from inside the dashboard — no plugin upload or file manager needed.
 ## Getting a shell
 
 Since I had access to edit templates directly, the plan was simple — drop a
-PHP reverse shell into one of the theme files, and then just hit that page
+PHP [reverse shell](word:reverse-shell) into one of the theme files, and then just hit that page
 from the browser to trigger it.
 
 I grabbed the well known reverse shell script from pentestmonkey's GitHub
@@ -312,7 +330,7 @@ so I needed to become the `robot` user first.
 ![Files inside /home/robot, key file not readable as daemon.](/writeups/mr-robot-thm/29-home-robot.png)
 
 What I *did* have read access to was `password.raw-md5`, and that turned
-out to have a password hash inside it that I could crack offline.
+out to have a password [hash](word:hash) inside it that I could crack offline.
 
 ![Contents of password.raw-md5.](/writeups/mr-robot-thm/30-password-md5.png)
 
@@ -336,7 +354,7 @@ finally read the second key.
 
 ![Contents of key-2-of-3.txt.](/writeups/mr-robot-thm/35-key2.png)
 
-## Privilege escalation to root
+## Privilege escalation to root {Getting root}
 
 Two keys down, one to go — and for the third one I needed full root access.
 

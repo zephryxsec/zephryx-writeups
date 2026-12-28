@@ -7,23 +7,13 @@ difficulty: 'Medium'
 techniques: []
 tags: ['soc-analyst', 'threat-hunting', 'sidecopy', 'reverserat', 'netflow', 'dns', 'ioc', 'india']
 excerpt: 'A new SideCopy campaign hit the news and I checked its IPs and domain against real flow and DNS telemetry, with no endpoint access. No C2 traffic. One noisy DNS client, some SSH sessions, and a botnet pattern that had nothing to do with it. Here is how I separated signal from noise.'
-opening: 'A threat report drops in the morning. By lunch somebody asks the question every SOC gets: *are we seeing this?*'
-evidence:
-  caption: 'DNS log, 12 of the 149 queries'
-  columns: ['Time', 'Client', 'Type', 'Answer']
-  rows:
-    - ['30 Sep 10:40:07', 'client-A', 'OTHERS', 'NXDOMAIN']
-    - ['30 Sep 03:20:38', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 20:50:53', 'client-A', 'NS', 'NXDOMAIN']
-    - ['29 Sep 19:10:13', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 18:20:02', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 17:42:13', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 14:31:18', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 12:40:17', 'client-A', 'OTHERS', 'NXDOMAIN']
-    - ['29 Sep 10:21:34', 'client-A', 'AAAA', 'NXDOMAIN']
-    - ['29 Sep 10:10:06', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 07:40:20', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 06:12:41', 'client-A', 'A', 'NXDOMAIN']
+id: 'sidecopy'
+topics: ['SOC']
+question: 'One client asked for a malware domain 149 times. Infected, or noise?'
+short:
+  What I looked for: 'The address and the domain from a public SideCopy report, in a week of flow records and DNS logs.'
+  What I found: 'Nothing on the port the malware uses. The client that asked for the domain 149 times looks like an automatic tool, not an infected computer.'
+  What stays open: 'SSH sessions with the same server. Network data alone cannot say who they were, or rule out an infection.'
 ---
 
 A threat report drops in the morning. By lunch somebody asks the question every
@@ -31,26 +21,26 @@ SOC gets: *are we seeing this?*
 
 In late September 2026, The Hacker News covered new Trellix research on
 **SideCopy** (also tracked as TAG-140) going after Indian academic
-institutions with a ReverseRAT implant. Two indicators came with it: an IP
+institutions with a ReverseRAT implant. Two [indicators](word:ioc) came with it: an IP
 address and a domain. I took both and searched them in the network telemetry I
-can see at work, which is flow records and DNS query logs. I have no endpoint
+can see at work, which is [flow records](word:flow-records) and DNS query logs. I have no endpoint
 access, so this is a network-only hunt.
 
-I did not find the C2 channel. But the way I got to that answer is the useful
+I did not find the [C2](word:c2) channel. But the way I got to that answer is the useful
 part, because three different things in the data looked suspicious at first
 and only one of them deserved more time. This post walks through all of them.
 
-## What I found, in short
+## What I found, in short {What I found}
 
 - **No traffic on port 5863.** That is the exfiltration port named in the
   public reports. Zero flows, in either direction.
 - **One DNS client asked for the campaign domain 149 times**, and every answer
-  was `NXDOMAIN`. It looks like a forwarder or a scheduled tool, not an
+  was [`NXDOMAIN`](word:nxdomain). It looks like a forwarder or a scheduled tool, not an
   infected computer.
 - **Real SSH sessions with the C2 IP** from Indian addresses. Flow data cannot
   say whether that is an operator, a victim, or just other tenants of a rented
   server.
-- **A 40-byte SYN pattern on port 52869** from four hosts of one ISP. It looks
+- **A 40-byte [SYN](word:syn) pattern on port 52869** from four hosts of one ISP. It looks
   like botnet behaviour and has nothing to do with SideCopy.
 - **Everything else is background noise:** scanners, hosting-provider probes
   and Cloudflare traffic to a website on the same server.
@@ -60,7 +50,7 @@ compromise. I found no sign that a monitored host is talking to the channel
 described in public reports. Three groups of hosts are worth a look from
 whoever owns the endpoints.
 
-## What the public reports say
+## What the public reports say {The public reports}
 
 Per The Hacker News (22 September 2026), based on Trellix research, the chain
 looks like this:
@@ -68,7 +58,7 @@ looks like this:
 1. A spear phishing mail carries a ZIP file.
 2. Inside is an LNK file disguised as a document.
 3. The LNK uses `mshta.exe` to run an HTA file.
-4. The HTA installs **ReverseRAT**.
+4. The HTA installs **[ReverseRAT](word:rat)**.
 5. ReverseRAT sends encrypted data on **port 5863** to
    `dns.educationportals[.]biz`, which points to `45.61.157[.]22`.
 
@@ -130,7 +120,7 @@ These shape every conclusion below, so I would rather say them first.
   whether a block policy on the resolver produced that answer. I had not
   checked which.
 
-## Finding 1: Port 5863 never shows up
+## Finding 1: Port 5863 never shows up {1. Port 5863}
 
 No record has 5863 as source or destination port. The JA3, JA3S, SSL version,
 cipher and SNI fields are empty for every flow, and only one flow carries any
@@ -142,7 +132,7 @@ This is a limit of my vantage point, not a clean bill of health. Sensors only
 cover some points of the network, and an actor can move to another server or
 use a path I do not monitor.
 
-## Finding 2: The DNS client that asked 149 times
+## Finding 2: The DNS client that asked 149 times {2. The DNS client}
 
 The DNS portal gave me 149 queries for `dns.educationportals[.]biz` across
 three resolvers of one customer, all from **a single client**, between 24 Sep
@@ -159,6 +149,18 @@ records, no name server, no response location.
 | Timing | 54 of 80 lookups start on a minute ending in zero. Lookups happen in 23 of 24 hours of the day |
 
 ![DNS query results for the C2 domain: one client, one source port, every response NXDOMAIN, all through the same resolver.](/writeups/sidecopy-reverserat-network-hunt/04-dns-portal-nxdomain.png)
+
+:::call One client, 149 queries, no answer. Where is the clue about who is asking?
+- In the number. 149 is a lot.
+  Not on its own.
+  Malware that keeps trying looks busy, and so does a tool that works through a list.
+- In the answer. It was always NXDOMAIN.
+  That says nothing about the client.
+  An infected computer and a security tool would get the same answer.
+- In the kind of records it asked for.
+  A strong clue, not proof.
+  This malware connects to an IP address. It has no use for mail or name server records.
+:::
 
 Is `client-A` an infected machine? I do not think so, and here is why.
 
@@ -179,6 +181,12 @@ Is `client-A` an infected machine? I do not think so, and here is why.
 - **It started after the news.** The first query is on 24 Sep, two days after
   the public reports on 22 Sep. There is nothing earlier in the export.
 
+:::count
+What I saw: 54
+By chance: 8
+Of about 80 lookups, the ones that start on a minute ending in zero.
+:::
+
 | Resolver | Client port | Queries | First to last seen |
 |---|---|---|---|
 | resolver-2 | 37227 | 24 | 24 Sep 15:50 to 28 Sep 00:30 |
@@ -189,7 +197,7 @@ Is `client-A` an infected machine? I do not think so, and here is why.
 | resolver-2 | 54214 | 23 | 28 Sep 13:50 to 30 Sep 10:40 |
 
 Two things to keep in mind. First, `NXDOMAIN` can come from a block or
-sinkhole policy on the resolver, so it does **not** prove the domain is
+[sinkhole](word:sinkhole) policy on the resolver, so it does **not** prove the domain is
 inactive. Second, a failed lookup only shows interest in a name. It does not
 show that any host tried to connect.
 
@@ -198,7 +206,7 @@ none of the SSH peers below match it. Some flows and the DNS data come from
 the same customer, but they share no IP and no time window, so I did not treat
 them as linked.
 
-## Finding 3: SSH sessions with the C2 server
+## Finding 3: SSH sessions with the C2 server {3. SSH sessions}
 
 Flows on port 22 of `45.61.157[.]22` include exchanges with many packets and
 real data, which means actual SSH sessions and not just connection attempts.
@@ -238,12 +246,12 @@ rented server, so these sessions can belong to other tenants who have nothing
 to do with the campaign. I cannot link them to SideCopy. They are still the
 best peers to check from the endpoint side.
 
-## Finding 4: The rest of what that server does
+## Finding 4: The rest of what that server does {4. What else it does}
 
 - **A website behind Cloudflare.** 13 Cloudflare addresses connected to the
   server on port 80 in three short bursts (23 Sep 18:10 to 18:31, 24 Sep 23:33
   to 23:43, 25 Sep 20:08 to 20:16). So at least one site on Cloudflare uses
-  this server as its origin. Passive DNS can name it.
+  this server as its origin. [Passive DNS](word:passive-dns) can name it.
 - **A host name.** On 25 Sep at 15:15 a DigitalOcean address
   (`64.227.166[.]38`) sent an HTTP request for `hostproger.com` to the server
   (2 packets, 755 bytes). Either a scanner or a real site on this box. A good
@@ -256,7 +264,7 @@ best peers to check from the endpoint side.
 
 ![Flows to the C2 IP on port 80: the Cloudflare bursts and the 25 Sep request from the DigitalOcean address.](/writeups/sidecopy-reverserat-network-hunt/07-cloudflare-port80.png)
 
-## Finding 5: The 40-byte SYNs on port 52869
+## Finding 5: The 40-byte SYNs on port 52869 {5. The 40-byte SYNs}
 
 12 flows to `185.174.102[.]54` and 3 flows to `45.61.157[.]22` are single
 40-byte SYN packets on port 52869. They come from **four addresses of one
@@ -288,7 +296,7 @@ does not match ReverseRAT, which is a Windows implant using port 5863, so I do
 not link it to SideCopy. Confidence is **medium to low**, because I only saw
 SYN packets.
 
-## Finding 6: `185.174.102[.]54` and background scanning
+## Finding 6: `185.174.102[.]54` and background scanning {6. Background scans}
 
 All 17 flows of the second IP are one-way SYN flows from Indian addresses:
 port 52869 (12 flows), port 445 (3), port 22 (1 flow, 3 packets) and port 23
@@ -385,7 +393,7 @@ The hash is shown as a prefix only. I am not going to paste a partial hash
 into a block people will copy into a blocklist. Take the full value from the
 Trellix report.
 
-## Who else touched the indicators
+## Who else touched the indicators {Who else showed up}
 
 For completeness, here is every peer I saw, grouped by what it was. The
 addresses are left out on purpose: the monitored-side ones are customer or

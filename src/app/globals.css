@@ -5,19 +5,19 @@
    ============================================================ */
 
 @theme {
-  --color-void: #0b0d11;
-  --color-abyss: #12151b;
-  --color-surface: #1b1f28;
-  --color-line: #262c37;
-  /* Frames, key caps and the double lines. */
+  --color-void: #0a0b0e;
+  --color-abyss: #101217;
+  --color-surface: #1a1e26;
+  --color-line: #23272f;
+  /* Buttons, key caps and frames that have to stand out. */
   --color-edge: #5d6779;
 
   --color-red-core: #e0183c;
   --color-red-blood: #ff4a64;
   --color-red-ash: #4a0a17;
 
-  --color-ink: #e6e8ec;
-  --color-ink-dim: #a9b1be;
+  --color-ink: #eceef2;
+  --color-ink-dim: #a6aebb;
   --color-ink-faint: #8a95a6;
 
   --color-signal: #29d391;
@@ -40,10 +40,10 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --color-void: #fdfdfe;
-  --color-abyss: #f3f4f7;
-  --color-surface: #eceef2;
-  --color-line: #e2e5ea;
+  --color-void: #fbfbfc;
+  --color-abyss: #f2f3f6;
+  --color-surface: #e9ebf0;
+  --color-line: #dfe2e8;
   --color-edge: #8c95a3;
 
   --color-ink: #14161c;
@@ -82,9 +82,9 @@
   --color-ink-faint: #54a86a;
 }
 :root[data-theme='light'][data-ink] {
-  --color-void: #fdfdfe;
-  --color-abyss: #f3f4f7;
-  --color-surface: #eceef2;
+  --color-void: #fbfbfc;
+  --color-abyss: #f2f3f6;
+  --color-surface: #e9ebf0;
 }
 :root[data-theme='light'][data-ink='amber'] {
   --color-line: #cdbfa9;
@@ -133,8 +133,8 @@
 
   :focus-visible {
     outline: 2px solid var(--color-red-blood);
-    outline-offset: 2px;
-    border-radius: 2px;
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
   /* The skip-link target takes focus programmatically so the next Tab
@@ -167,8 +167,8 @@
 }
 
 /* ============================================================
-   Shared page frame. Pages run edge to edge, so the bar and the footer use the
-   same gutter. pages.css and reader.css build on it.
+   Shared page frame: the bar, the pages and the footer use the same gutter, which
+   also keeps the page in the middle on a very wide screen.
    ============================================================ */
 
-:root { --page-g: clamp(20px, 4.4vw, 64px); }
+:root { --page-g: max(clamp(20px, 5vw, 72px), calc((100vw - 1480px) / 2)); }

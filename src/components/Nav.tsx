@@ -8,8 +8,18 @@ import { NAV, SITE } from '@/lib/site';
 import Icon from './Icon';
 import { KeyList, ThemeButton, useSearch } from './Keys';
 
-/** The home page numbers its writeups, and the number opens that one. */
-const openNumber = (n: number) => () => document.querySelector<HTMLElement>(`[data-n="${n}"]`)?.click();
+/**
+ * On the home page the number opens that writeup. In a writeup it picks that answer
+ * to its question, and only while the question is on the screen.
+ */
+const openNumber = (n: number) => () => {
+  const inView = (el: Element) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    return top > 0 && bottom < window.innerHeight;
+  };
+  const all = [...document.querySelectorAll<HTMLElement>(`[data-n="${n}"]`)];
+  all.find((el) => el.tagName !== 'SUMMARY' || inView(el))?.click();
+};
 const NUMBERS = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, openNumber(n)]));
 
 /**
@@ -59,8 +69,10 @@ export default function Nav() {
           ))}
         </nav>
         <div className="bar-icons">
-          <Link href="/search/" className="cb" aria-label="Search" data-tip="Search" data-key="/">
+          <Link href="/search/" className="cb bar-find" aria-label="Search">
             <Icon name="search" />
+            <span>Search</span>
+            <kbd className="kb-only">/</kbd>
           </Link>
           <KeyList rows={pathname === '/' ? [{ k: '1-5', label: 'Open a writeup' }] : []} />
           <ThemeButton />

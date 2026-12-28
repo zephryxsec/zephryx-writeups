@@ -6,11 +6,10 @@ import { formatDate } from '@/lib/format';
 import { getWriteup } from '@/lib/writeups';
 import { attackUrl, techniqueName } from '@/lib/attack';
 import { SEVERITY_STYLE, STATUS_STYLE } from '@/lib/severity';
-import { bodyParts, sectionWords } from '@/lib/toc';
+import { bodyParts, readerParts } from '@/lib/toc';
 import { SITE } from '@/lib/site';
 import { buildMetadata } from '@/lib/metadata';
 import CopyValue from '@/components/CopyValue';
-import { KeyHint } from '@/components/Keys';
 import ProseBody from '@/components/ProseBody';
 import Reader from '@/components/Reader';
 import RuleActions from '@/components/RuleActions';
@@ -49,7 +48,7 @@ export default async function DetectionPage({ params }: { params: Promise<Params
   const rule = primaryBlock(d.codeBlocks);
 
   return (
-    <Reader title={d.seoTitle ?? d.title} minutes={d.readingMinutes} toc={d.toc} words={sectionWords(d.html)}>
+    <Reader title={d.seoTitle ?? d.title} minutes={d.readingMinutes} toc={d.toc} parts={readerParts(d.html, d.toc)}>
       <header className="rd-head">
         <h1>{d.title}</h1>
         <p className="rd-by">
@@ -63,9 +62,6 @@ export default async function DetectionPage({ params }: { params: Promise<Params
           <time dateTime={d.date}>{formatDate(d.date)}</time>
           <span>{d.readingMinutes} min</span>
         </p>
-        <KeyHint>
-          Press <kbd>j</kbd> for the next section, <kbd>k</kbd> to go back, <kbd>c</kbd> for contents.
-        </KeyHint>
         {d.excerpt ? <p className="rd-lede">{d.excerpt}</p> : null}
         {/* Take the rule with you: the point of publishing it. */}
         {rule ? <RuleActions block={rule} blockCount={d.codeBlocks.length} /> : null}
@@ -104,33 +100,31 @@ export default async function DetectionPage({ params }: { params: Promise<Params
       <ProseBody parts={bodyParts(d.html)} />
 
       <footer className="rd-end">
-        <p className="rd-eof" aria-hidden="true">
-          --[ EOF
-        </p>
-        <dl className="rd-facts">
-          <div>
-            <dt>More</dt>
-            <dd>
-              <Link href="/detections/">All rules</Link>
-            </dd>
-            <dd>
-              <Link href="/matrix/">The ATT&amp;CK board</Link>
-            </dd>
-          </div>
-          <div>
-            <dt>Found a way past it?</dt>
-            {/* Contact lives on zephryx.in. This site collects nothing. */}
-            <dd>
-              <a href={`${SITE.parentUrl}/handshake/`}>Write to me</a> and tell me where this rule breaks.
-            </dd>
-          </div>
-        </dl>
         {source ? (
-          <Link href={`/writeups/${source.slug}/`} className="rd-next">
-            <span>The writeup behind this rule, {source.readingMinutes} min</span>
-            <b>{source.title}</b>
-          </Link>
+          <div className="rd-next">
+            <p>The writeup behind this rule</p>
+            <h2>{source.question}</h2>
+            <p>
+              {source.seoTitle ?? source.title}, {source.difficulty.toLowerCase()}
+            </p>
+            <Link href={`/writeups/${source.slug}/`} className="pg-btn">
+              Read it, {source.readingMinutes} min
+            </Link>
+          </div>
         ) : null}
+        <div className="rd-rows">
+          <Link href="/detections/">
+            <span>All rules</span>
+          </Link>
+          <Link href="/matrix/">
+            <span>The ATT&amp;CK board</span>
+          </Link>
+          {/* Contact lives on zephryx.in. This site collects nothing. */}
+          <a href={`${SITE.parentUrl}/handshake/`}>
+            <span>Found a way past this rule?</span>
+            <span>Write to me</span>
+          </a>
+        </div>
       </footer>
     </Reader>
   );

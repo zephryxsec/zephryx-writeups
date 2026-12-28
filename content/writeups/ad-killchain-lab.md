@@ -7,21 +7,28 @@ difficulty: 'Hard'
 techniques: ['T1558.003', 'T1558.004', 'T1550.002', 'T1021.002', 'T1047', 'T1003.006', 'T1558.001']
 tags: ['active-directory', 'kerberos', 'lateral-movement', 'dcsync', 'sigma', 'detection-engineering', 'purple-team']
 excerpt: 'Every detection I had written up to this point covered one technique in isolation. So I built a small AD lab, ran a full attack chain end to end — Kerberoasting through Golden Ticket — and wrote a rule for each stage.'
-opening: 'A real attacker doesn''t stop at Kerberoasting. They crack the hash, use it to move laterally, and if the domain lets them, they end up running DCSync.'
+corrected: '2026-12-26'
+id: 'ad-kill-chain'
+topics: ['Active Directory']
+question: 'Seven rules, replayed on recorded attacks. Which two stayed quiet?'
+short:
+  What I built: 'Seven detection rules, one for each step of an attack on a small Active Directory lab.'
+  What fired: 'Five of the seven alert on public attack recordings. Kerberoasting and golden ticket stay quiet.'
+  Which one to trust: 'The DCSync rule. Leave out your domain controllers and sync accounts, and it can only mean one thing.'
 ---
 
 Every detection on this site so far has been a response to one specific
 thing — one alert, one technique, one investigation. That's honest work, but
 it's also not how a real intrusion looks. A real attacker doesn't stop at
-Kerberoasting. They crack the hash, use it to move laterally, and if the
-domain lets them, they end up running DCSync against a domain controller
+[Kerberoasting](word:kerberoasting). They crack the [hash](word:hash), use it to move laterally, and if the
+domain lets them, they end up running DCSync against a [domain controller](word:domain-controller)
 before anyone's noticed. So instead of writing one more one-off rule, I
 wanted to build the detections for an entire chain and prove each stage
 actually leaves the log entry I expected it to.
 
 I spun up a small lab — one domain controller, two domain-joined member
 servers, a handful of user accounts seeded with the usual real-world
-misconfigurations (an SPN-heavy service account, one account with Kerberos
+misconfigurations (an [SPN](word:spn)-heavy service account, one account with Kerberos
 pre-auth disabled that nobody remembers why). Then I ran the chain against
 it exactly the way an attacker would, stage by stage, and watched what
 showed up in the Windows Security log at each step.
@@ -31,13 +38,13 @@ The seven rules that came out of this are published as a pack —
 of being scattered here one at a time. This post is the walkthrough behind
 them.
 
-## Stage 1: Credential access
+## Stage 1: Credential access {1. Credential access}
 
 ### Kerberoasting
 
 Any authenticated domain account can request a service ticket for any SPN in
 the domain — that's normal Kerberos behaviour, not a misconfiguration. The
-attack is asking for tickets encrypted with RC4 specifically, because that's
+attack is asking for tickets encrypted with [RC4](word:rc4) specifically, because that's
 what's crackable offline.
 
 ```bash
@@ -46,7 +53,7 @@ GetUserSPNs.py lab.local/j.patel:'Winter2025!' -dc-ip 10.10.10.10 -request
 
 Every request like this generates a **4769** on the DC with
 `TicketEncryptionType 0x17`. One or two of those a day is nothing. A single
-account pulling eight or more in a five-minute window is a wordlist, not a
+account pulling eight or more in a five-minute window is a tool, not a
 workday — that's rule 1,
 [`kerberoasting.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/1-credential-access/kerberoasting.yml).
 
@@ -71,7 +78,7 @@ Cracked both hashes offline with `hashcat` against a wordlist within a few
 minutes — neither password would survive a real password policy, but plenty
 of real domains still don't enforce one.
 
-## Stage 2: Lateral movement
+## Stage 2: Lateral movement {2. Lateral movement}
 
 With one set of working credentials, the next question is how far they
 reach.
@@ -84,7 +91,7 @@ impacket-wmiexec -hashes :b9f2321a5c3c0c9c8e1f5e3f8a1b2c3d lab.local/j.patel@10.
 
 This produces a **4624** with `LogonType 3` and `AuthenticationPackageName
 NTLM` on the target member server. On its own this is weak — plenty of
-legitimate things generate NTLM logons — which is exactly what rule 3,
+legitimate things generate [NTLM](word:ntlm) logons — which is exactly what rule 3,
 [`pass-the-hash.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/2-lateral-movement/pass-the-hash.yml),
 says about itself. It's included because it's a real signal once you've
 baselined your own environment, not because it's reliable out of the box.
@@ -112,11 +119,11 @@ impacket-wmiexec j.patel@10.10.10.20 -hashes :b9f2321a5c3c0c9c8e1f5e3f8a1b2c3d
 
 Same idea, different primitive — no service install this time, so no 7045.
 Instead, whatever gets run shows up as a child process of `WmiPrvSE.exe` in
-Sysmon Event ID 1. Almost nothing legitimate spawns `cmd.exe` under the WMI
+[Sysmon](word:sysmon) Event ID 1. Almost nothing legitimate spawns `cmd.exe` under the WMI
 provider host outside of actual management tooling, which is rule 5,
 [`wmi-execution.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/2-lateral-movement/wmi-execution.yml).
 
-## Stage 3: Domain dominance
+## Stage 3: Domain dominance {3. Domain dominance}
 
 This is where a foothold turns into "game over."
 
@@ -140,7 +147,7 @@ no ambiguity in what it means once you've excluded your real DCs and any
 legitimate sync accounts (Azure AD Connect being the one everybody forgets
 to exclude the first time this rule goes live).
 
-Once the `krbtgt` hash is out, everything downstream of it is over.
+Once the [`krbtgt`](word:krbtgt) hash is out, everything downstream of it is over.
 
 ### Golden ticket
 
@@ -160,7 +167,19 @@ it's useless if your domain hasn't disabled RC4 already. Still worth having,
 because "weak signal" beats "no signal" for the stage that actually matters
 most.
 
-## What actually fired, and what didn't
+## What actually fired, and what didn't {What fired, what didn't}
+
+:::call Kerberoasting ran, and the log shows nothing. What do you check first?
+- The rule. Something in its logic is wrong.
+  I lost ten minutes there.
+  A rule can only match an event that exists, and there was none.
+- The log source. Is that event switched on?
+  Start here.
+  My domain controller was not writing Kerberos ticket events at all.
+- The threshold. Eight tickets may be too many.
+  That changes nothing.
+  With no events, there is nothing to count.
+:::
 
 Not everything worked the first time. Two things surprised me in the lab:
 
@@ -207,7 +226,13 @@ shows where they stand now:
 - **The Impacket check** has only been tested on events made with Impacket's own
   naming code. No recording of it was found.
 
-## Why publish the whole chain together instead of one rule at a time
+:::count
+The rule waits for: 8
+The attacker asked for: 1
+Why Kerberoasting stayed quiet: it counts the different RC4 tickets one account asks for in five minutes.
+:::
+
+## Why publish the whole chain together instead of one rule at a time {Why one pack}
 
 A single Kerberoasting rule tells a defender "someone might be roasting
 tickets." Reading all seven together tells a much more useful story: here is

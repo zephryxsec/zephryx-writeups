@@ -7,10 +7,16 @@ difficulty: 'Medium'
 techniques: ['T1110.003']
 tags: ['soc-analyst', 'threat-hunting', 'fortinet', 'password-spray', 'siem']
 excerpt: 'A real SOC investigation, step by step. 19 rotating IPs tried to break into a firewall admin login. Here is how I checked if it actually worked — and found a bigger problem than the alert itself.'
-opening: 'It was a normal night shift. Chai on the table, SIEM dashboard open in one tab. Then a high severity alert came in.'
+id: 'fortigate'
+topics: ['SOC']
+question: 'None of the 19 addresses got in. Where do you look next?'
+short:
+  What happened: '23 failed logins from 19 addresses on a firewall admin page. None of them got in.'
+  How it was caught: 'An alert for one admin account failing from more than 10 addresses in 30 minutes.'
+  What to fix: 'That page should not be open to the internet. Nobody uses it there.'
 ---
 
-It was a normal night shift. Chai on the table, SIEM dashboard open in one tab.
+It was a normal night shift. Chai on the table, [SIEM](word:siem) dashboard open in one tab.
 Then a high severity alert came in.
 
 **Fortinet Password Spray via Rotating Source IPs.**
@@ -24,7 +30,7 @@ trust a SIEM alert just because it looks closed.
 Let me explain the whole thing in simple words, step by step, so if you work
 in a SOC, you can use the same method next time.
 
-## What triggered the alert
+## What triggered the alert {What triggered it}
 
 The rule was simple to understand. If the same admin account gets a failed
 login from more than 10 different IP addresses within 30 minutes, the system
@@ -32,7 +38,7 @@ raises an alert.
 
 ![The alert that fired: Fortinet Password spray via rotating Source IPs, high severity, two total alerts, with a source-to-destination flow chart and a world map of the originating countries.](/writeups/fortigate-password-spray-investigation/01-alert-dashboard.png)
 
-This is a common attack pattern called password spraying. Instead of one IP
+This is a common attack pattern called [password spraying](word:password-spraying). Instead of one IP
 trying thousands of passwords, which gets blocked quickly, the attacker uses
 many different IPs so each one only tries a few times. This helps them stay
 under the radar.
@@ -40,7 +46,7 @@ under the radar.
 This alert fired two times within a few hours, and both times it was on the
 admin login page of a firewall.
 
-## Step 1: Do not trust the summary, check the raw logs
+## Step 1: Do not trust the summary, check the raw logs {1. Check the raw logs}
 
 The dashboard showed a nice chart with a few IP addresses. But a chart is
 just a summary, and summaries can hide details. I pulled the full raw logs,
@@ -56,10 +62,10 @@ Here is what I found once I went through everything properly.
 - Every attempt was aimed at the same login page.
 - The attempts came in two separate bursts, about two hours apart.
 
-## Step 2: Check where these IPs are actually coming from
+## Step 2: Check where these IPs are actually coming from {2. Where the IPs come from}
 
-This step is the one most people skip. I grouped the 19 IPs by their network
-block, and one thing stood out right away.
+This step is the one most people skip. I grouped the 19 IPs by their [network
+block](word:network-block), and one thing stood out right away.
 
 ![The 19 source IPs grouped and counted by address — more than half of them cluster into a single block.](/writeups/fortigate-password-spray-investigation/03-ip-block-breakdown.png)
 
@@ -67,20 +73,34 @@ More than half of the IPs, 10 out of 19, belonged to one single block of
 addresses. The rest were spread across three smaller blocks from different
 countries and different hosting providers.
 
-![Each flagged source IP mapped to the same destination in a flow view — nineteen different paths converging on one target.](/writeups/fortigate-password-spray-investigation/04-source-ip-sankey.png)
+:::groups
+3 1 1 1 1 1 1 1 1 1
+2 1 1 1 1
+2 1 1
+1
+One column is one address, and one dot is one attempt. Ten of the 19 sit in a single block.
+:::
 
 This pattern matters. Real traffic from different genuine people does not
 usually cluster like this. But one attacker using a bunch of rented server
 IPs looks exactly like this. It is basically the fingerprint of an automated
 tool, not random internet traffic.
 
-## Step 3: Check the alert's own logic, do not just believe it
+![Ten source IPs in the flow view, every one of them going to the same destination.](/writeups/fortigate-password-spray-investigation/04-source-ip-sankey.png)
+
+## Step 3: Check the alert's own logic, do not just believe it {3. Test the rule itself}
 
 This is the most important part of the whole story, so read this slowly.
 
 The rule said it should fire only when unique IPs go above 10 within 30
 minutes. So I sat down and rebuilt this logic by hand using the real
 timestamps, not the rounded numbers shown on the dashboard.
+
+:::count limit 10
+First burst: 10
+Second burst: 11
+Unique addresses inside a real 30 minute window.
+:::
 
 The second burst clearly crossed the limit. 11 unique IPs inside a real 30
 minute window. Clean and easy to defend.
@@ -94,13 +114,26 @@ write in a report. Most analysts never even check this part. This is the
 habit that actually separates a good analyst from someone who just reads
 dashboards.
 
-## Step 4: Find out if the attack actually worked
+## Step 4: Find out if the attack actually worked {4. Did it work?}
 
 This is the part that decides if you close the ticket or escalate it.
 
 My first move was to check if any of those same 19 IPs managed a successful
-login. Result was zero. It would have been easy to just write no compromise
-and move on.
+login. Result was zero.
+
+:::call None of the 19 got in. Where do you look next?
+- Nowhere. Nobody got in, so close it.
+  Too early.
+  The 19 are only the addresses that were caught.
+- Successful logins from any address.
+  That is the search that matters.
+  The next login would come from an address you have never seen.
+- Block the 19 addresses, then close it.
+  Block them, but don’t close it.
+  That stops 19 rented addresses. It says nothing about a login from a twentieth.
+:::
+
+It would have been easy to just write no compromise and move on.
 
 But that would have been wrong.
 
@@ -121,7 +154,7 @@ Result, zero successful logins on that address across more than ten days.
 
 ![Re-running the search for the exact destination IP with every source-IP filter removed — no data found, zero successful admin logins over the window checked.](/writeups/fortigate-password-spray-investigation/05-zero-result-search.png)
 
-## Step 5: Make sure the zero result actually means something
+## Step 5: Make sure the zero result actually means something {5. Is zero really zero?}
 
 Before trusting that clean result, I did one more check that most people
 forget. I needed to confirm the SIEM was even able to show me a successful
@@ -138,7 +171,7 @@ looking normal.
 This confirmed the logging was working properly. So my earlier zero result
 was now trustworthy, not just a blind spot.
 
-## Step 6: The twist nobody expects
+## Step 6: The twist nobody expects {6. The twist}
 
 Here is where the story got more interesting than the attack itself.
 
@@ -150,6 +183,12 @@ that was actually under attack.
 Read that again. The address that got hit by 19 external IPs was never once
 used for a real admin login, not even once in an entire week of normal
 activity.
+
+:::count
+Internal address: 13
+Public address under attack: 0
+Real admin logins in one week, by the address they used.
+:::
 
 ![All thirteen legitimate logins, side by side — every one from a private internal source IP into an internal management address, never the public one the spray attack targeted.](/writeups/fortigate-password-spray-investigation/07-successful-logins-internal.png)
 
@@ -163,7 +202,7 @@ attacker does not need to get lucky with a password. They just need to find
 any other way in through a door that should never have been open to begin
 with.
 
-## What I would recommend if you find something similar
+## What I would recommend if you find something similar {What to do}
 
 1. Do not mark a spray alert as safe just because the attacking IPs did not
    get a successful login. Always search for successful logins with no
@@ -173,7 +212,7 @@ with.
    negative one.
 3. Break down the attacking IPs by their network blocks, not just by count.
    This tells you if it is one actor using a tool or just random noise.
-4. Check the correlation rule's own math by hand at least once. Do not
+4. Check the [correlation rule](word:correlation-rule)'s own math by hand at least once. Do not
    assume the automated logic is always correct.
 5. If an admin interface is open to the internet and never legitimately used
    from outside, that is a bigger finding than the attack itself. Report it

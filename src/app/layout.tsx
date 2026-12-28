@@ -6,6 +6,7 @@ import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import './globals.css';
 import './pages.css';
+import './home.css';
 import './reader.css';
 
 /**
@@ -97,8 +98,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0b0d11' },
-    { media: '(prefers-color-scheme: light)', color: '#fdfdfe' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0b0e' },
+    { media: '(prefers-color-scheme: light)', color: '#fbfbfc' },
   ],
   width: 'device-width',
   initialScale: 1,

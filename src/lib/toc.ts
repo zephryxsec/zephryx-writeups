@@ -7,18 +7,9 @@ export type TocEntry = {
   /** Heading text with inline markup stripped. */
   text: string;
   depth: 2 | 3;
-  /** The number the site prints before it, unless the document numbers itself. */
-  n?: number;
+  /** A shorter one for the contents list, from `## Heading {short}`. */
+  name?: string;
 };
-
-/** "Step 2: ..." A document that counts like this gets no second set of numbers. */
-const OWN_NUMBERS = /^## (?:Finding|Step|Stage) \d+: /m;
-
-/**
- * The printed mark before a section title: `--[ 3 - `. It is only looks, so screen
- * readers skip it and lib/search.ts takes it out of the search text.
- */
-const mark = (text: string) => `<span class="hm" aria-hidden="true">${text}</span>`;
 
 /**
  * Per-document slug generator. Ids are derived from the heading text so they
@@ -58,29 +49,20 @@ function plainText(html: string): string {
  * header, and h4+ is too fine-grained to navigate by.
  *
  * The returned function is document-scoped (it closes over a fresh slugger and
- * the given `toc`), so build one per rendered document, from its `source`.
+ * the given `toc`), so build one per rendered document.
  */
-export function anchoredHeadings(toc: TocEntry[], source: string): NonNullable<RendererObject['heading']> {
+export function anchoredHeadings(toc: TocEntry[]): NonNullable<RendererObject['heading']> {
   const slugify = createSlugger();
-  const numbered = !OWN_NUMBERS.test(source);
-  let count = 0;
 
   return function heading({ tokens, depth }) {
-    const inner = this.parser.parseInline(tokens);
+    const [, inner, name] = this.parser.parseInline(tokens).match(/^([\s\S]*?)(?:\s*\{([^{}]+)\})?$/) ?? [];
     if (depth !== 2 && depth !== 3) return `<h${depth}>${inner}</h${depth}>`;
 
     const text = plainText(inner);
     const id = slugify(text);
-    const n = depth === 2 && numbered ? ++count : undefined;
-    toc.push({ id, text, depth, n });
+    toc.push({ id, text, depth, name: name && plainText(name) });
 
-    return (
-      `<h${depth} id="${id}">` +
-      (depth === 3 ? '' : mark('--[ ') + (n ? `<span class="hn" aria-hidden="true">${n}</span>${mark(' - ')}` : '')) +
-      inner +
-      `<a class="heading-anchor" href="#${id}" aria-label="Link to this section">#</a>` +
-      `</h${depth}>`
-    );
+    return `<h${depth} id="${id}">${inner}<a class="heading-anchor" href="#${id}" aria-label="Link to this section">#</a></h${depth}>`;
   };
 }
 
@@ -105,9 +87,17 @@ export function bodyParts(html: string, also: ReadonlySet<string> = new Set()): 
     .filter((part) => part.html.trim());
 }
 
-/** Words in each h2 section, for the rail on the reading page. */
-export function sectionWords(html: string): number[] {
-  return bodyParts(html)
-    .filter((part) => part.html.startsWith('<h2'))
-    .map((part) => part.html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length);
+/** One stretch of the text: what comes before the first h2 (no id), then each h2 section. */
+export type ReaderPart = { id: string | null; name: string; words: number };
+
+/** For the reading page: its contents list, the progress line and the place it remembers. */
+export function readerParts(html: string, toc: readonly TocEntry[]): ReaderPart[] {
+  return bodyParts(html).map(({ id, html: piece }) => {
+    const entry = toc.find((x) => x.id === id);
+    return {
+      id,
+      name: entry?.name ?? entry?.text ?? 'Start',
+      words: piece.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length,
+    };
+  });
 }
