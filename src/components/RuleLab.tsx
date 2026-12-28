@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 /** Read from the published rule, so what this shows cannot drift from it. */
-export type LabRule = { href: string; event: string; encryption: string; status: string; field: string; gte: number; minutes: number };
+export type LabRule = { href: string; event: string; encryption: string; status: string; field: string; gte: number; minutes: number; one: string; many: string };
 
 /** More than the rule needs, so there is room past its limit. */
 const EXTRA = 4;
@@ -14,13 +14,14 @@ export default function RuleLab({ rule }: { rule: LabRule }) {
   const { gte } = rule;
   const [n, setN] = useState(gte + 1);
   const [rc4, setRc4] = useState(true);
-  const fires = rc4 && n >= gte;
+  const sweep = n >= gte;
+  const level = sweep ? rule.many : rule.one;
   const most = gte + EXTRA;
   const lines: [string, string, boolean][] = [
     ['EventID', rule.event, true],
     ['TicketEncryptionType', `'${rule.encryption}'`, rc4],
     ['Status', `'${rule.status}'`, true],
-    [`distinct ${rule.field} gte`, String(gte), fires],
+    [`distinct ${rule.field} gte`, String(gte), rc4 && sweep],
   ];
 
   return (
@@ -30,20 +31,20 @@ export default function RuleLab({ rule }: { rule: LabRule }) {
           <h2>Can you get past this rule?</h2>
           <p>
             Kerberoasting means asking the domain for service tickets, then cracking them offline for passwords. This rule watches for
-            it. Play the attacker and see when it stays quiet.
+            it. Play the attacker and see what it says.
           </p>
         </div>
         <div
           className="hm-slots"
           role="img"
-          aria-label={`${n} of ${most} service tickets asked for. The rule fires at ${gte}.`}
-          data-state={fires ? 'fires' : rc4 ? 'quiet' : 'missed'}
+          aria-label={`${n} of ${most} service tickets asked for. ${rc4 ? `A ${level} alert.` : 'No alert.'}`}
+          data-state={!rc4 ? 'missed' : sweep ? 'fires' : 'quiet'}
           style={{ gridTemplateColumns: `repeat(${most}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: most }, (_, i) => (
             <i key={i} data-on={i < n || undefined} />
           ))}
-          <span style={{ left: `calc(${((gte - 1) / most) * 100}% - 2px)` }}>{gte} fires the rule</span>
+          <span style={{ left: `calc(${((gte - 1) / most) * 100}% - 2px)` }}>{gte} or more: {rule.many}</span>
         </div>
         <label className="hm-range">
           <span>Services asked for in {rule.minutes} minutes</span>
@@ -65,13 +66,13 @@ export default function RuleLab({ rule }: { rule: LabRule }) {
 
       <div>
         <div className="hm-verdict" role="status">
-          <p data-fires={fires || undefined}>{fires ? 'The alert fires' : 'The rule stays quiet'}</p>
+          <p data-fires={rc4 || undefined}>{rc4 ? `A ${level} alert` : 'The rule stays quiet'}</p>
           <p>
-            {fires
-              ? `${gte} or more services from one account in ${rule.minutes} minutes is a tool sweeping the domain, not a workday.`
-              : rc4
-                ? `Stay under ${gte} and it never speaks. One ticket can be all an attacker needs.`
-                : 'It only looks for RC4 tickets, so AES walks past at any count. The price: an AES ticket is much slower to crack.'}
+            {rc4
+              ? sweep
+                ? `${gte} or more services from one account in ${rule.minutes} minutes is a tool sweeping the domain, not a workday.`
+                : `One ticket can be all an attacker needs, so each one gives a ${rule.one} alert. At ${gte} services it turns ${rule.many}.`
+              : 'It only looks for RC4 tickets, so AES walks past at any count. The price: an AES ticket is much slower to crack.'}
           </p>
         </div>
         <dl>
