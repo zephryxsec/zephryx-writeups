@@ -4,9 +4,10 @@ seoTitle: 'OTP Bypass on a Crypto Exchange'
 date: '2026-08-09'
 category: 'Tradecraft'
 difficulty: 'Medium'
-techniques: ['T1556.006']
+techniques: ['T1190']
 tags: ['broken-access-control', 'authentication', 'bug-bounty', 'web', 'mfa-bypass']
 excerpt: 'The password-reset OTP check lived entirely in a JSON response the client was trusted to report honestly. Capture one successful response, replay it over a failed one, and the verification step disappears.'
+corrected: '2026-12-28'
 id: 'otp-bypass'
 topics: ['Web']
 question: 'The code was wrong, and the app still let me in. How?'
@@ -106,10 +107,11 @@ against the stored value.
 
 Anyone sitting in the request path — a proxy, a malicious extension, a
 compromised network — can forge that field. This is textbook OWASP A01
-[Broken Access Control](word:broken-access-control), and it maps cleanly onto MITRE's
-**T1556.006 — Modify Authentication Process: Multi-Factor Authentication**:
-the technique doesn't crack the second factor, it breaks the mechanism that
-decides whether the second factor was ever actually checked.
+[Broken Access Control](word:broken-access-control), and in ATT&CK it maps to
+**T1190 — Exploit Public-Facing Application**: a flaw in an internet-facing app,
+used to get past a check. The technique doesn't crack the second factor, it
+breaks the mechanism that decides whether the second factor was ever actually
+checked.
 
 ## Closing it
 
