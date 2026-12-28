@@ -10,6 +10,7 @@ severity: 'high'
 status: 'test'
 tags: ['sidecopy', 'reverserat', 'netflow', 'ioc', 'command-and-control', 'soc']
 writeup: 'sidecopy-reverserat-network-hunt'
+section: 'finding-1-port-5863-never-shows-up'
 excerpt: 'A flow to a fresh public IOC is mostly somebody scanning it. Four rules sort that out: any flow, a flow that carried data, the exfiltration port on any address, and an unconfirmed address kept on a leash.'
 ---
 

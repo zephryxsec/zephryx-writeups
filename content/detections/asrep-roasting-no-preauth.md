@@ -10,6 +10,7 @@ severity: 'medium'
 status: 'stable'
 tags: ['asrep-roasting', 'active-directory', 'credential-access', 'kerberos']
 writeup: 'ad-killchain-lab'
+section: 'as-rep-roasting'
 excerpt: 'An account with Kerberos pre-authentication disabled hands its AS-REP to anyone who asks, no password needed. This one is a much cleaner signal than Kerberoasting — there is almost no legitimate reason for it to fire.'
 ---
 

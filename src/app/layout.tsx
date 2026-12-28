@@ -6,6 +6,7 @@ import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import './globals.css';
 import './pages.css';
+import './reader.css';
 
 /**
  * Person structured data, with this site declared as a sub-site of the parent.
@@ -96,31 +97,37 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#06070a' },
-    { media: '(prefers-color-scheme: light)', color: '#f5f6f8' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0d11' },
+    { media: '(prefers-color-scheme: light)', color: '#fdfdfe' },
   ],
   width: 'device-width',
   initialScale: 1,
 };
 
 /**
- * Sets data-theme on <html> before first paint, so there's no flash of the
- * wrong theme. Runs as the first thing in <body> — synchronous scripts block
- * rendering until they finish, so nothing has painted yet by the time this
- * decides light vs dark. Reads a stored preference first, then falls back to
- * the visitor's OS setting.
+ * Puts the reader's choices on <html> before the first paint, so nothing flashes.
+ * Runs as the first thing in <body>: a synchronous script blocks painting until it
+ * is done. The theme falls back to the visitor's device setting. Stored values are
+ * checked against a list, because anything on this origin can write there.
  *
- * The storage key is shared with the sibling sites on purpose: it is
- * per-origin storage either way, but keeping one key means a reader who
- * follows a link from `zephryx.in` does not have to re-pick their theme if
- * the sites ever move under one origin.
+ * `data-js` lets CSS hide the controls that need JavaScript. The names match
+ * lib/prefs.ts.
  */
-const THEME_INIT_SCRIPT = `
+const PREFS_SCRIPT = `
 (function () {
+  var root = document.documentElement;
+  root.setAttribute('data-js', '');
   try {
-    var stored = localStorage.getItem('zephryx-theme');
-    var wantsLight = stored === 'light' || (stored !== 'dark' && window.matchMedia('(prefers-color-scheme: light)').matches);
-    if (wantsLight) document.documentElement.setAttribute('data-theme', 'light');
+    var get = function (name, allowed) {
+      var value = localStorage.getItem('zephryx-' + name);
+      return allowed.indexOf(value) < 0 ? null : value;
+    };
+    var theme = get('theme', ['light', 'dark']);
+    if (theme === 'light' || (!theme && window.matchMedia('(prefers-color-scheme: light)').matches)) root.setAttribute('data-theme', 'light');
+    [['ink', ['amber', 'green']], ['size', ['0', '2', '3']], ['keys', ['off']]].forEach(function (p) {
+      var value = get(p[0], p[1]);
+      if (value) root.setAttribute('data-' + p[0], value);
+    });
   } catch (e) {}
 })();
 `;
@@ -129,19 +136,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${jetbrains.variable}`} suppressHydrationWarning>
       <body className="min-h-screen antialiased">
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
 
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }}
         />
-
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-red-core focus:px-4 focus:py-2 focus:font-mono focus:text-white"
-        >
-          Skip to content
-        </a>
 
         <Nav />
 

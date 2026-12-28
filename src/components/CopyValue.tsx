@@ -18,14 +18,11 @@ const LABEL: Record<Result, string> = {
  * fingerprint, an identifier. Pairs with the value rather than replacing it,
  * because the point is to take what you can already read.
  *
- * Rendered only after mount: copying is impossible without JavaScript, and a
- * visible-but-inert control is worse than none.
+ * `js-only` hides it without JavaScript, where it could do nothing. It is in the
+ * page from the start, so the text around it does not move when React loads.
  */
-export default function CopyValue({ value, label }: { value: string; label?: string }) {
-  const [ready, setReady] = useState(false);
+export default function CopyValue({ value, label, text }: { value: string; label?: string; text?: string }) {
   const [result, setResult] = useState<Result>('idle');
-
-  useEffect(() => setReady(true), []);
 
   useEffect(() => {
     if (result === 'idle') return;
@@ -33,23 +30,16 @@ export default function CopyValue({ value, label }: { value: string; label?: str
     return () => window.clearTimeout(id);
   }, [result]);
 
-  if (!ready) return null;
-
   return (
     <>
       <button
         type="button"
         onClick={() => void copyText(value).then((ok) => setResult(ok ? 'copied' : 'failed'))}
         aria-label={`Copy ${label ?? value}`}
-        className={`shrink-0 border min-h-[32px] px-3 py-1 font-mono text-[14px] transition-colors ${
-          result === 'copied'
-            ? 'border-signal/70 text-ink'
-            : result === 'failed'
-              ? 'border-warn/70 text-ink'
-              : 'border-ink-faint text-ink-dim hover:border-ink hover:text-ink'
-        }`}
+        className="copy js-only"
+        data-state={result === 'copied' ? 'done' : result === 'failed' ? 'error' : undefined}
       >
-        {LABEL[result]}
+        {(result === 'idle' && text) || LABEL[result]}
       </button>
       <span role="status" className="sr-only">
         {result === 'copied'

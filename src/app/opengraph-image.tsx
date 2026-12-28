@@ -34,8 +34,8 @@ export default async function OgImage() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '56px 72px',
-          backgroundColor: '#06070a',
-          color: '#e8ebef',
+          backgroundColor: '#0b0d11',
+          color: '#e6e8ec',
           fontFamily: 'JetBrains Mono',
         }}
       >
@@ -52,7 +52,7 @@ export default async function OgImage() {
             {SITE.short}
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.5, color: '#98a1af' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', fontSize: 25, lineHeight: 1.5, color: '#a9b1be' }}>
           <span>Attacks, detection rules, and the board that ties them together</span>
           <span>{SITE.craft}</span>
         </div>

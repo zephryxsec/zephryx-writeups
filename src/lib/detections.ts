@@ -36,6 +36,8 @@ export type Detection = {
   excerpt: string;
   /** Slug of the writeup whose offensive work motivated this rule, if any. */
   writeup: string | null;
+  /** Heading id in that writeup. The rule is shown beside that section. */
+  section: string | null;
   readingMinutes: number;
   /** Rendered HTML. Authored locally; raw HTML in source is discarded. */
   html: string;
@@ -71,7 +73,7 @@ function render(
   marked.use({
     renderer: {
       html: () => '',
-      heading: anchoredHeadings(toc),
+      heading: anchoredHeadings(toc, content),
       // Every block here is a rule or a query somebody is meant to deploy, so
       // all of them are offered as files.
       code: codeBlockActions(codeBlocks, { base: slug, download: 'always' }),
@@ -134,6 +136,7 @@ function readAll(): Detection[] {
         tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
         excerpt: String(data.excerpt ?? ''),
         writeup: data.writeup ? String(data.writeup) : null,
+        section: data.section ? String(data.section) : null,
         readingMinutes: Math.max(1, Math.round(words / 220)),
         html,
         toc,
@@ -162,13 +165,19 @@ export function getAllDetectionSlugs(): string[] {
   return readAll().map((d) => d.slug);
 }
 
-/** Detections written in response to a given writeup. */
-export function getDetectionsForWriteup(writeupSlug: string): DetectionMeta[] {
+/**
+ * The rules written in response to a writeup, by rule id, each with the block
+ * worth copying. `toc` is that writeup's, and a `section` that is not in it fails
+ * the build.
+ */
+export function getRulesForWriteup(slug: string, toc: readonly TocEntry[]): (DetectionMeta & { code: string | null })[] {
   return readAll()
-    .filter((d) => d.writeup === writeupSlug)
-    .map(strip);
-}
-
-export function getDetectionCount(): number {
-  return readAll().length;
+    .filter((d) => d.writeup === slug)
+    .sort((a, b) => a.ruleId.localeCompare(b.ruleId))
+    .map((d) => {
+      if (d.section && !toc.some((entry) => entry.id === d.section)) {
+        throw new Error(`Detection "${d.slug}" names section "${d.section}", which "${slug}" does not have.`);
+      }
+      return { ...strip(d), code: primaryBlock(d.codeBlocks)?.code ?? null };
+    });
 }

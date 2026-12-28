@@ -76,9 +76,8 @@ const escapeHtml = (value: string): string =>
  *
  *     ```kql spray-success-check.kql
  *
- * The controls are inert markup: `.prose` only reveals them once the
- * client component that binds the handlers has mounted, so a reader without
- * JavaScript is never shown a dead button.
+ * The controls are plain markup that ProseBody listens to. `js-only` hides them
+ * without JavaScript, so nobody is shown a dead button.
  *
  * The returned function is document-scoped (it closes over `blocks` for the
  * numbering), so build one per rendered document.
@@ -106,7 +105,7 @@ export function codeBlockActions(
 
     const name = escapeHtml(filename);
     const action = (kind: 'copy' | 'download', label: string, description: string) =>
-      `<button type="button" class="code-block__action" data-code-action="${kind}" ` +
+      `<button type="button" class="copy" data-code-action="${kind}" ` +
       `aria-label="${description} ${downloadable ? name : `this ${language || 'code'} block`}">` +
       `<span class="code-block__label" data-code-label>${label}</span>` +
       `</button>`;
@@ -122,9 +121,9 @@ export function codeBlockActions(
       `</span>` +
       // Announcement target for the copy/download result — visually hidden.
       `<span class="code-block__status" role="status" data-code-status></span>` +
-      `<span class="code-block__actions">` +
-      action('copy', 'copy', 'Copy') +
-      (downloadable ? action('download', 'download', 'Download') : '') +
+      `<span class="code-block__actions js-only">` +
+      action('copy', 'Copy', 'Copy') +
+      (downloadable ? action('download', 'Download', 'Download') : '') +
       `</span>` +
       `</figcaption>` +
       `<pre tabindex="0"><code${language ? ` class="language-${escapeHtml(language)}"` : ''}>` +

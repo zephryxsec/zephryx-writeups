@@ -10,6 +10,7 @@ severity: 'critical'
 status: 'stable'
 tags: ['dcsync', 'active-directory', 'credential-access', 'domain-dominance']
 writeup: 'ad-killchain-lab'
+section: 'dcsync'
 excerpt: 'Real domain controllers replicate directory data among themselves constantly. A request for the same replication rights from anything that is not a DC is the one rule in this pack worth paging someone over.'
 ---
 

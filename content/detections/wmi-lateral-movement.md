@@ -10,6 +10,7 @@ severity: 'medium'
 status: 'test'
 tags: ['wmi', 'lateral-movement', 'active-directory', 'sysmon']
 writeup: 'ad-killchain-lab'
+section: 'wmi-execution'
 excerpt: 'wmiexec and its C2 equivalents reach for Win32_Process.Create specifically to dodge the service-install event PsExec leaves behind. The cost of doing it that way: the spawned process shows up as a child of WmiPrvSE.exe.'
 ---
 

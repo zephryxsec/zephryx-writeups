@@ -17,13 +17,14 @@ function ramp(stops: Stop[]): Uint32Array {
   return out;
 }
 
-/** Noise stays grey. Only something strong enough to be a signal reaches red. */
+/** Noise stays grey. Only something strong enough to be a signal reaches red. The
+    first stop is the page colour of that theme in globals.css: change them together. */
 const NOISE_DARK = ramp([
-  [0, [6, 7, 10]], [0.12, [8, 10, 15]], [0.36, [30, 37, 51]], [0.5, [110, 20, 42]],
+  [0, [11, 13, 17]], [0.12, [13, 16, 22]], [0.36, [36, 43, 57]], [0.5, [110, 20, 42]],
   [0.7, [214, 24, 58]], [0.88, [255, 45, 75]], [1, [238, 214, 214]],
 ]);
 const NOISE_LIGHT = ramp([
-  [0, [245, 246, 248]], [0.12, [241, 243, 246]], [0.36, [205, 211, 221]], [0.5, [214, 178, 184]],
+  [0, [253, 253, 254]], [0.12, [249, 250, 252]], [0.36, [214, 219, 228]], [0.5, [214, 178, 184]],
   [0.7, [222, 62, 84]], [0.88, [190, 18, 44]], [1, [110, 24, 36]],
 ]);
 

@@ -6,12 +6,13 @@ import { formatDate } from '@/lib/format';
 import { getWriteup } from '@/lib/writeups';
 import { attackUrl, techniqueName } from '@/lib/attack';
 import { SEVERITY_STYLE, STATUS_STYLE } from '@/lib/severity';
+import { bodyParts, sectionWords } from '@/lib/toc';
 import { SITE } from '@/lib/site';
 import { buildMetadata } from '@/lib/metadata';
 import CopyValue from '@/components/CopyValue';
-import PageSignal from '@/components/PageSignal';
-import ContentToc from '@/components/ContentToc';
+import { KeyHint } from '@/components/Keys';
 import ProseBody from '@/components/ProseBody';
+import Reader from '@/components/Reader';
 import RuleActions from '@/components/RuleActions';
 
 type Params = { slug: string };
@@ -48,85 +49,89 @@ export default async function DetectionPage({ params }: { params: Promise<Params
   const rule = primaryBlock(d.codeBlocks);
 
   return (
-    <article className="wr-art">
-      <header className="pg-hero">
-        <PageSignal text={d.ruleId} caption={`On air in bits: ${d.ruleId}`} />
-        <p>
-          <Link href="/detections/" className="pg-in">
-            All rules
-          </Link>
-        </p>
+    <Reader title={d.seoTitle ?? d.title} minutes={d.readingMinutes} toc={d.toc} words={sectionWords(d.html)}>
+      <header className="rd-head">
         <h1>{d.title}</h1>
-        {d.excerpt ? <p className="pg-lede">{d.excerpt}</p> : null}
-        {/* Take the rule with you: the point of publishing it. */}
-        {rule ? <RuleActions block={rule} blockCount={d.codeBlocks.length} /> : null}
-      </header>
-
-      <dl className="wr-facts">
-        <div>
-          <dt>Rule</dt>
-          <dd>
+        <p className="rd-by">
+          <span>
             {d.ruleId} <CopyValue value={d.ruleId} label="rule id" />
-          </dd>
-          <dd className="mt-2 flex flex-wrap gap-2">
+          </span>
+          <span className="rd-tags">
             <span className={SEVERITY_STYLE[d.severity]}>{d.severity}</span>
             <span className={STATUS_STYLE[d.status]}>{d.status}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Log source</dt>
-          <dd>{d.logsource}</dd>
-          <dd>{d.platform}</dd>
-        </div>
-        {d.techniques.length ? (
+          </span>
+          <time dateTime={d.date}>{formatDate(d.date)}</time>
+          <span>{d.readingMinutes} min</span>
+        </p>
+        <KeyHint>
+          Press <kbd>j</kbd> for the next section, <kbd>k</kbd> to go back, <kbd>c</kbd> for contents.
+        </KeyHint>
+        {d.excerpt ? <p className="rd-lede">{d.excerpt}</p> : null}
+        {/* Take the rule with you: the point of publishing it. */}
+        {rule ? <RuleActions block={rule} blockCount={d.codeBlocks.length} /> : null}
+        <dl className="rd-facts">
           <div>
-            <dt>ATT&amp;CK techniques</dt>
-            <dd>
+            <dt>Log source</dt>
+            <dd>{d.logsource}</dd>
+          </div>
+          <div>
+            <dt>Platform</dt>
+            <dd>{d.platform}</dd>
+          </div>
+          {d.techniques.length ? (
+            <div>
+              <dt>ATT&amp;CK</dt>
               {d.techniques.map((t) => (
-                <span key={t} className="block">
+                <dd key={t}>
                   <a href={attackUrl(t)} target="_blank" rel="noopener noreferrer">
                     {t} {techniqueName(t)}
                   </a>
-                </span>
+                </dd>
               ))}
-            </dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>Published</dt>
-          <dd>
-            {formatDate(d.date)}, {d.readingMinutes} min read
-          </dd>
-        </div>
-        {source ? (
+            </div>
+          ) : null}
+          {source ? (
+            <div>
+              <dt>Written after</dt>
+              <dd>
+                <Link href={`/writeups/${source.slug}/${d.section ? `#${d.section}` : ''}`}>{source.title}</Link>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      </header>
+
+      <ProseBody parts={bodyParts(d.html)} />
+
+      <footer className="rd-end">
+        <p className="rd-eof" aria-hidden="true">
+          --[ EOF
+        </p>
+        <dl className="rd-facts">
           <div>
-            <dt>Written after</dt>
+            <dt>More</dt>
             <dd>
-              <Link href={`/writeups/${source.slug}/`}>{source.title}</Link>
+              <Link href="/detections/">All rules</Link>
+            </dd>
+            <dd>
+              <Link href="/matrix/">The ATT&amp;CK board</Link>
             </dd>
           </div>
-        ) : null}
-      </dl>
-
-      <div className="wr-body">
-        <ContentToc toc={d.toc} />
-        <ProseBody html={d.html} />
-      </div>
-
-      <section className="pg-end">
-        <h2>Found a way past it?</h2>
-        <p>Every rule here has a blind spot. Tell me where this one breaks.</p>
-        <div className="pg-actions">
-          {/* Contact lives on zephryx.in. This site collects nothing. */}
-          <a href={`${SITE.parentUrl}/handshake/`} target="_blank" rel="noopener noreferrer external" className="pg-btn">
-            Write to me
-            <span className="sr-only"> — on zephryx.in, opens in a new tab</span>
-          </a>
-          <Link href="/matrix/" className="pg-btn">
-            See the ATT&amp;CK board
+          <div>
+            <dt>Found a way past it?</dt>
+            {/* Contact lives on zephryx.in. This site collects nothing. */}
+            <dd>
+              <a href={`${SITE.parentUrl}/handshake/`}>Write to me</a> and tell me where this rule breaks.
+            </dd>
+          </div>
+        </dl>
+        {source ? (
+          <Link href={`/writeups/${source.slug}/`} className="rd-next">
+            <span>The writeup behind this rule, {source.readingMinutes} min</span>
+            <b>{source.title}</b>
           </Link>
-        </div>
-      </section>
-    </article>
+        ) : null}
+      </footer>
+    </Reader>
   );
 }

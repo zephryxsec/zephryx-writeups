@@ -115,6 +115,7 @@ function plainText(html: string): string {
     .replace(/<figcaption class="code-block__bar">[\s\S]*?<\/figcaption>/g, ' ')
     .replace(/<a [^>]*data-zoom[^>]*>[\s\S]*?<\/a>/g, ' ')
     .replace(/<a class="[^"]*anchor[^"]*"[^>]*>[\s\S]*?<\/a>/g, ' ')
+    .replace(/<span class="h[mn]" aria-hidden="true">[^<]*<\/span>/g, '')
     .replace(/<\/?(?:p|h[1-6]|li|ul|ol|pre|figure|figcaption|blockquote|table|tr|t[dh]|br|hr)\b[^>]*>/g, ' ')
     .replace(/<[^>]+>/g, '')
     .replace(/&lt;/g, '<')

@@ -46,17 +46,17 @@ Two pieces implement it; reuse them rather than writing a third:
   where blocks are rules you deploy); `download: 'named'` offers only blocks
   whose fence names a file (` ```bash recon.sh `), which keeps pasted output
   from being dressed up as something worth saving. Copy is offered either way.
-  Bodies render through `<ProseBody html={…} />`, which binds one delegated
+  Bodies render through `<ProseBody parts={…} />`, which binds one delegated
   listener for the page.
 - **Single values** — `<CopyValue value={…} label={…} />`, used next to the
   value rather than replacing it.
 
-Controls are inert markup until the client component mounts, every copy or
-download announces its result through a `role="status"` region, and clipboard
-writes go through `copyText()` in `src/lib/browser.ts` (which falls back to a
-hidden textarea outside secure contexts). All of it is verified against the
-CSP in `public/_headers` — `default-src 'self'` permits the blob save, but
-re-check if that policy tightens.
+Controls carry `js-only`, so they are not there without JavaScript and nothing
+moves when React loads. Every copy or download announces its result through a
+`role="status"` region, and clipboard writes go through `copyText()` in
+`src/lib/browser.ts` (which falls back to a hidden textarea outside secure
+contexts). All of it is verified against the CSP in `public/_headers` —
+`default-src 'self'` permits the blob save, but re-check if that policy tightens.
 
 ## This site has no attack surface — keep it that way
 
@@ -73,30 +73,52 @@ If a route ever needs a permanent redirect (a renamed slug), add
 `REDIRECTS` map pattern in `zephryx.in`'s `worker/index.ts` rather than
 inventing a second mechanism.
 
-## The design: the Writeups signal
+## The design: a reader with a hacker's keyboard
 
-The same frame as `zephryx.in` (type, gutter, bar, footer, rows, buttons; prefix
-`pg-` in `src/app/pages.css`), with this site's own signal on top. Prefix `wr-` is
-what only this site has.
+The owner picked this in December 2026 ("option P"): a quiet reading platform that
+feels techy and a little retro, and still looks like a sibling of `zephryx.in`. The
+fonts are the parent's, JetBrains Mono for headings and Inter for text. They turned
+down pixel and Plex fonts, and a row of key buttons along the bottom.
 
-- **`PageSignal` really sends the text in its caption**, as 8-bit bits on two
-  tones, right for 1 and left for 0. A rule page sends its rule id, a writeup its
-  slug. Keep the caption and the `text` equal. The 404 has only noise.
-- **The home page opens with the site's own job, not the signal** (the owner's call,
-  December 2026: with one big signal on each, the sites looked alike). Here it is one
-  real attack, where it shows up, and the part of the rule that catches it, read from
-  the rule named in `SHOWN`. Inner pages keep the signal, small enough that the list
-  under it is in view.
-- It moves for a few seconds and then stops, so it needs no pause button. The full
-  waterfall stays on `zephryx.in`.
-- Noise is grey and only signal is red. Red is for buttons and small accents, not
-  whole sections, and the text on a red button is white.
+| File | Holds |
+|---|---|
+| `src/app/globals.css` | Colour tokens for both themes and the amber and green text |
+| `src/app/reader.css` | Bar, icon buttons, keys list, footer, reading page (`rd-`), `.prose` |
+| `src/app/pages.css` | Home (`wr-`), indexes, board, search, 404 (`pg-`) |
+
+- **The home page is the shelf.** Each writeup's own `opening` line, the newest one in
+  big type beside a few real rows of its `evidence`. Nothing on it is written by hand
+  in the page: every line comes from a writeup and every number is counted.
+- **Writeups and rules open in `Reader`**: a bar that stays, a rail with a row of blocks
+  per section (longer row, longer section), time left, Contents, focus mode and text
+  size. Its own bar replaces the site bar, so the text starts high on the screen.
+- `--[ 3 - ` before a section title is printed by `src/lib/toc.ts`. A document that
+  numbers itself ("Finding 1:", "Step 2:", "Stage 3:") gets no second set of numbers.
+  Screen readers skip the mark and the search text leaves it out.
+- **A rule sits beside the section it came from**, through `section` in the rule's
+  frontmatter. Under 1360px it moves below that section.
+- **Keys.** `useKeys` in `src/lib/prefs.ts` is the one place that listens. It stays
+  quiet while someone types, with a modifier held, and under an open picture. Every key
+  has a button that does the same thing, a tooltip that names it, and a row in the keys
+  list. The list also turns the keys off, which WCAG 2.1.4 asks for, so where the list is
+  hidden (phones, tablets) the keys stop too. A new key needs all of that.
+- **Links to a section on the same page go through the router** (`toSection` in
+  `Reader`, or `next/link`). The router ignores history entries it did not make, so
+  after a plain `#` link, Back from the next page changes the address and nothing else.
+- **Theme, text colour, text size and keys on or off** live in `localStorage` only.
+  `PREFS_SCRIPT` in `layout.tsx` sets them before the first paint, so change it and
+  `prefs.ts` together. Without a choice the theme follows the device.
+- `PageSignal` is on the index pages, the board and search, small enough that the list
+  under it is in view. It really sends the text in its caption, as 8-bit bits on two
+  tones, right for 1 and left for 0, so keep the caption and the `text` equal. The 404
+  has only noise. It moves for a few seconds and then stops, so it needs no pause button.
+- Red is for buttons, small accents and one marked phrase, not whole sections, and the
+  text on a red button is white. Noise is grey and only signal is red.
 - Every surface follows the theme. Severity and status colours go on the border,
   with the text on an ink token.
 - No `$` prompts, shell commands as headings, window dots, blinking cursors, glow
   or glitch text. Code blocks with real commands are content and stay.
 - `ServerAnswer` on the 404 prints the status and headers it really got.
-- `/` and Ctrl or Cmd+K open the search.
 
 ## Other things worth knowing
 
@@ -105,7 +127,8 @@ what only this site has.
   re-enable it to solve a formatting problem.
 - The build is the validator: a malformed ATT&CK id, an unknown technique, or
   a writeup image pointing at a missing file fails `npm run build` rather than
-  shipping a quiet gap in the coverage matrix.
+  shipping a quiet gap in the coverage matrix. So does an `opening` that is missing or
+  not in the writeup word for word, and a rule's `section` that the writeup lacks.
 - `npm run lint` is not usable — there's no ESLint config, so `next lint`
   drops into an interactive setup prompt. Use `npx tsc --noEmit` plus
   `npm run build`.

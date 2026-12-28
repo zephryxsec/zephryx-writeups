@@ -1,26 +1,24 @@
 @import 'tailwindcss';
 
 /* ============================================================
-   ZEPHRYX — design tokens
-   Dark base, red accent, terminal-grade typography.
+   ZEPHRYX, design tokens. The same type and red as zephryx.in, on a calmer page.
    ============================================================ */
 
 @theme {
-  --color-void: #06070a;
-  --color-abyss: #0a0c11;
-  --color-surface: #0e1117;
-  --color-elevated: #131822;
-  --color-line: #1c2230;
-  --color-line-hot: #3a1520;
+  --color-void: #0b0d11;
+  --color-abyss: #12151b;
+  --color-surface: #1b1f28;
+  --color-line: #262c37;
+  /* Frames, key caps and the double lines. */
+  --color-edge: #5d6779;
 
-  --color-red-blood: #ff2d4b;
   --color-red-core: #e0183c;
-  --color-red-deep: #8f0d24;
+  --color-red-blood: #ff4a64;
   --color-red-ash: #4a0a17;
 
-  --color-ink: #e8ebef;
-  --color-ink-dim: #98a1af;
-  --color-ink-faint: #768396;
+  --color-ink: #e6e8ec;
+  --color-ink-dim: #a9b1be;
+  --color-ink-faint: #8a95a6;
 
   --color-signal: #29d391;
   --color-warn: #ffb020;
@@ -30,8 +28,9 @@
 }
 
 /* ============================================================
-   Theming: dark is the default (no attribute needed). Setting
-   data-theme="light" on <html> (via ThemeToggle) swaps these tokens.
+   What the reader can change sits on <html> as data-theme, data-ink, data-size
+   and data-keys. The script in layout.tsx sets them before the first paint and
+   lib/prefs.ts changes them. Dark needs no attribute.
    ============================================================ */
 
 :root {
@@ -41,25 +40,65 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --color-void: #f5f6f8;
-  --color-abyss: #eef0f3;
-  --color-surface: #e6e9ed;
-  --color-elevated: #dde1e7;
-  --color-line: #d7dae1;
-  --color-line-hot: #f0d3d8;
+  --color-void: #fdfdfe;
+  --color-abyss: #f3f4f7;
+  --color-surface: #eceef2;
+  --color-line: #e2e5ea;
+  --color-edge: #8c95a3;
 
   --color-ink: #14161c;
-  --color-ink-dim: #4b5563;
-  /* Darker than the dark-theme equivalent so small muted labels still clear
-     WCAG AA (4.5:1) against the light page background. */
-  --color-ink-faint: #5b636e;
-  /* Accent and status colours are tuned for the dark backdrop and fall to
-     1.7-3.4:1 on light surfaces, so the light theme gets AA-passing variants. */
-  --color-red-ash: #efd2d8;
-  --color-red-blood: #b01e34;
+  --color-ink-dim: #4f5865;
+  --color-ink-faint: #59616d;
+
+  /* Accent and status colours are tuned for the dark page and fail contrast on a
+     white one, so the light theme gets darker ones. */
+  --color-red-ash: #f6d9de;
+  --color-red-blood: #b81230;
   --color-red-core: #cf112d;
   --color-signal: #16704d;
   --color-warn: #7a5410;
+}
+
+/* Text colour, picked with `p`: the two old phosphor screens. On the light page
+   only the ink changes. */
+:root[data-ink='amber'] {
+  --color-void: #0f0b06;
+  --color-abyss: #191309;
+  --color-surface: #281e0f;
+  --color-line: #46351b;
+  --color-edge: #8f6d35;
+  --color-ink: #ffc066;
+  --color-ink-dim: #cf9544;
+  --color-ink-faint: #b9843a;
+}
+:root[data-ink='green'] {
+  --color-void: #070d09;
+  --color-abyss: #0d170f;
+  --color-surface: #152618;
+  --color-line: #24432b;
+  --color-edge: #4c8a5a;
+  --color-ink: #8df0a4;
+  --color-ink-dim: #5fbb76;
+  --color-ink-faint: #54a86a;
+}
+:root[data-theme='light'][data-ink] {
+  --color-void: #fdfdfe;
+  --color-abyss: #f3f4f7;
+  --color-surface: #eceef2;
+}
+:root[data-theme='light'][data-ink='amber'] {
+  --color-line: #cdbfa9;
+  --color-edge: #9a7440;
+  --color-ink: #4a2a00;
+  --color-ink-dim: #704816;
+  --color-ink-faint: #7a5120;
+}
+:root[data-theme='light'][data-ink='green'] {
+  --color-line: #b3c7ba;
+  --color-edge: #5f8a6c;
+  --color-ink: #0b3a1b;
+  --color-ink-dim: #2c5b3b;
+  --color-ink-faint: #376446;
 }
 
 /* ============================================================
@@ -108,11 +147,14 @@
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: var(--color-void); }
   ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, var(--color-red-deep), var(--color-red-ash));
+    background: var(--color-edge);
     border-radius: 0;
     border: 2px solid var(--color-void);
   }
-  ::-webkit-scrollbar-thumb:hover { background: var(--color-red-core); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-ink-faint); }
+
+  /* What you read is what you copy: no joined-up `!=` or `--`. */
+  :is(code, pre, kbd, .font-mono) { font-variant-ligatures: none; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -126,250 +168,7 @@
 
 /* ============================================================
    Shared page frame. Pages run edge to edge, so the bar and the footer use the
-   same gutter. pages.css builds on it.
+   same gutter. pages.css and reader.css build on it.
    ============================================================ */
 
-:root { --page-g: clamp(20px, 3.5vw, 56px); }
-
-.site-bar__in, .site-foot__in { padding-inline: var(--page-g); }
-
-/* ============================================================
-   Markdown (writeups)
-   ============================================================ */
-
-.prose {
-  color: var(--color-ink-dim);
-  font-size: 17px;
-  line-height: 1.75;
-}
-.prose > * + * { margin-top: 1.15rem; }
-.prose h2 {
-  font-family: var(--font-mono);
-  color: var(--color-ink);
-  font-size: clamp(25px, 2.2vw, 32px);
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.03em;
-  margin-top: 3.25rem;
-}
-.prose h3 {
-  font-family: var(--font-mono);
-  color: var(--color-ink);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -0.02em;
-  margin-top: 2rem;
-}
-/* Clear the fixed nav when a heading is jumped to from the in-page nav or a
-   shared #hash, otherwise the header lands underneath it. */
-.prose :is(h2, h3)[id] {
-  scroll-margin-top: 6.5rem;
-}
-/* Permalink affordance appended to every anchored heading. */
-.prose .heading-anchor {
-  margin-left: 0.5rem;
-  color: var(--color-ink-faint);
-  text-decoration: none;
-  opacity: 0;
-  transition: opacity 0.2s ease, color 0.2s ease;
-}
-.prose :is(h2, h3):hover .heading-anchor,
-.prose .heading-anchor:focus-visible {
-  opacity: 1;
-}
-.prose .heading-anchor:hover { color: var(--color-red-blood); }
-.prose a {
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--color-red-blood);
-}
-.prose a:hover { color: var(--color-red-blood); }
-.prose strong { color: var(--color-ink); font-weight: 600; }
-.prose ul, .prose ol { padding-left: 1.35rem; }
-.prose ul { list-style: none; }
-.prose ul > li { position: relative; }
-.prose ul > li::before {
-  content: '';
-  position: absolute;
-  left: -1.2rem;
-  top: 0.75em;
-  width: 8px;
-  height: 2px;
-  background: var(--color-ink-faint);
-}
-.prose ol { list-style: decimal; }
-.prose ol > li::marker { color: var(--color-ink-faint); font-family: var(--font-mono); }
-.prose li + li { margin-top: 0.4rem; }
-.prose code {
-  font-family: var(--font-mono);
-  font-size: max(0.86em, 14px);
-  color: var(--color-ink);
-  background: var(--color-elevated);
-  padding: 0.12em 0.4em;
-  overflow-wrap: anywhere;
-}
-.prose pre {
-  font-family: var(--font-mono);
-  background: var(--color-abyss);
-  border: 1px solid var(--color-line);
-  padding: 1.15rem 1.25rem;
-  overflow-x: auto;
-  font-size: 15px;
-  line-height: 1.7;
-}
-.prose pre code {
-  overflow-wrap: normal;
-  color: var(--color-ink-dim);
-  background: none;
-  padding: 0;
-  font-size: inherit;
-}
-
-/* ------------------------------------------------------------
-   Fenced blocks with a copy/download bar (detection rules).
-
-   The bar takes over the block's frame so the <pre> underneath keeps only its
-   scrolling. Actions render server-side but stay hidden until the client
-   component adds --interactive, so a reader without JS never meets a dead
-   button.
-   ------------------------------------------------------------ */
-.prose .code-block {
-  margin: 1.75rem 0;
-  border: 1px solid var(--color-line);
-  background: var(--color-abyss);
-}
-.prose .code-block > pre {
-  margin: 0;
-  border: 0;
-  background: none;
-}
-.prose .code-block__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.9rem;
-  margin: 0;
-  padding: 0.45rem 0.7rem 0.45rem 1.25rem;
-  border-bottom: 1px solid var(--color-line);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  text-align: left;
-  color: var(--color-ink-dim);
-}
-.prose .code-block__meta {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  overflow: hidden;
-}
-.prose .code-block__lang { font-weight: 700; color: var(--color-ink); }
-.prose .code-block__file {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.prose .code-block__actions {
-  display: none;
-  margin-left: auto;
-  gap: 0.4rem;
-}
-.prose--interactive .code-block__actions { display: flex; }
-.prose .code-block__action {
-  font: inherit;
-  color: var(--color-ink);
-  background: none;
-  border: 1px solid var(--color-ink-faint);
-  min-height: 36px;
-  padding: 0.3rem 0.8rem;
-  cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-}
-.prose .code-block__action:hover {
-  color: var(--color-red-blood);
-  border-color: var(--color-red-blood);
-}
-.prose .code-block__action[data-state='done'] {
-  border-color: var(--color-signal);
-}
-.prose .code-block__action[data-state='error'] {
-  border-color: var(--color-warn);
-}
-/* Result announcements for screen readers only. */
-.prose .code-block__status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
-.prose blockquote {
-  border-left: 2px solid var(--color-red-blood);
-  padding: 0.35rem 1.25rem;
-  color: var(--color-ink);
-}
-.prose .table-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-  margin: 1.5rem 0;
-}
-.prose table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 15px;
-  font-family: var(--font-mono);
-}
-.prose th, .prose td {
-  border: 1px solid var(--color-line);
-  padding: 0.6rem 0.85rem;
-  text-align: left;
-}
-.prose th {
-  background: var(--color-abyss);
-  color: var(--color-ink);
-  font-weight: 700;
-}
-.prose hr { border-color: var(--color-line); margin: 2.5rem 0; }
-.prose figure {
-  margin: 1.75rem 0;
-}
-.prose figure img {
-  display: block;
-  max-width: 100%;
-  /* No `width: auto` — the width/height attributes set by the renderer give the
-     browser an aspect ratio to reserve space with while the image is loading. */
-  height: auto;
-  margin: 0 auto;
-  border: 1px solid var(--color-line);
-  background: var(--color-abyss);
-}
-.prose .zoom {
-  display: block;
-  cursor: zoom-in;
-  text-decoration: none;
-}
-.prose .zoom:hover img { border-color: var(--color-red-blood); }
-.prose .zoom__hint { display: none; }
-@media (max-width: 767px), (pointer: coarse) {
-  .prose .zoom__hint {
-    display: block;
-    margin-top: 0.4rem;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    color: var(--color-ink-dim);
-    text-align: right;
-  }
-}
-.prose figcaption {
-  margin-top: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  color: var(--color-ink-dim);
-  text-align: center;
-}
+:root { --page-g: clamp(20px, 4.4vw, 64px); }

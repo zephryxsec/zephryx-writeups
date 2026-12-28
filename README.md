@@ -54,8 +54,18 @@ Markdown under `content/`, rendered at build time.
 - `content/detections/<slug>.md` — fenced blocks become deployable rules with
   copy and download controls attached automatically.
 
-Frontmatter drives the indexes, the ATT&CK board and the search index; see an
-existing file in either directory for the shape.
+Frontmatter drives the home page, the indexes, the ATT&CK board and the search
+index; see an existing file in either directory for the shape. Three fields are
+easy to miss:
+
+- `opening` (writeups, needed): the line the home page shows in big type. Copy it
+  from the text word for word, 200 characters at most. `*...*` marks the part that
+  goes in the red block.
+- `evidence` (writeups, optional): a `caption`, `columns` and `rows` with a few real
+  rows from the writeup. The home page shows it for the newest writeup. Without it,
+  the list of sections is shown.
+- `section` (detections, optional): the heading id in the writeup that the rule came
+  from, such as `step-2-kerberoasting`. The rule is then shown beside that section.
 
 ## Deploy
 

@@ -27,6 +27,15 @@ export type Writeup = {
   techniques: string[];
   tags: string[];
   excerpt: string;
+  /**
+   * The line the home page shows in big type, taken word for word from the text.
+   * `*...*` marks the part that goes in the red block.
+   */
+  opening: string;
+  /** A few real rows from the writeup's own evidence, for the top of the home page. */
+  evidence?: { caption: string; columns: string[]; rows: string[][] };
+  /** Counted from the text. */
+  screenshots: number;
   readingMinutes: number;
   /** Rendered HTML. Authored locally; raw HTML in source is discarded. */
   html: string;
@@ -84,7 +93,7 @@ function render(content: string, slug: string): { html: string; toc: TocEntry[] 
           `<span class="zoom__hint" aria-hidden="true">Tap to enlarge</span></a>${caption}</figure>`
         );
       },
-      heading: anchoredHeadings(toc),
+      heading: anchoredHeadings(toc, content),
       // Commands and payloads here are meant to be lifted, so every block gets
       // a copy control. Most of them are pasted output rather than files
       // though, so a download is only offered where the fence names one.
@@ -93,6 +102,29 @@ function render(content: string, slug: string): { html: string; toc: TocEntry[] 
   });
 
   return { html: scrollableTables(marked.parse(content) as string), toc };
+}
+
+/** Only the words, so line breaks and markup do not matter. */
+const wordsOf = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ');
+
+/** The home page sets this line in big type, so it has to be there, be short, and be a real quote. */
+function readOpening(value: unknown, content: string, slug: string): string {
+  const opening = String(value ?? '').trim();
+  if (!opening || opening.length > 200) {
+    throw new Error(`Writeup "${slug}" needs an \`opening\`: a line or two from its text (200 characters at most) for the home page.`);
+  }
+  if (wordsOf(content).includes(wordsOf(opening))) return opening;
+  throw new Error(`Writeup "${slug}": its \`opening\` is not in its text, word for word.`);
+}
+
+function readEvidence(value: unknown, slug: string): Writeup['evidence'] {
+  if (!value) return undefined;
+  const { caption, columns, rows } = value as Record<string, unknown>;
+  const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+  const evidence = { caption: String(caption ?? ''), columns: list(columns), rows: (Array.isArray(rows) ? rows : []).map(list) };
+  const wide = evidence.columns.length;
+  if (evidence.caption && wide && evidence.rows.length && evidence.rows.every((r) => r.length === wide)) return evidence;
+  throw new Error(`Writeup "${slug}": \`evidence\` needs a caption, columns, and rows as wide as the columns.`);
 }
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -135,13 +167,16 @@ function readAll(): Writeup[] {
         techniques,
         tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
         excerpt: String(data.excerpt ?? ''),
+        opening: readOpening(data.opening, content, slug),
+        evidence: readEvidence(data.evidence, slug),
+        screenshots: html.split('<a class="zoom"').length - 1,
         readingMinutes: Math.max(1, Math.round(words / 220)),
         html,
         toc,
       };
     })
-    // Newest first. Same-day posts fall back to slug so the order — and with it
-    // the home page's three cards — is stable across builds.
+    // Newest first, and the home page shows them in this order. Same-day posts fall
+    // back to slug so the order is the same in every build.
     .sort((a, b) => (a.date === b.date ? a.slug.localeCompare(b.slug) : a.date < b.date ? 1 : -1));
 }
 
@@ -149,15 +184,6 @@ const strip = ({ html: _html, toc: _toc, ...meta }: Writeup): WriteupMeta => met
 
 export function getAllWriteups(): WriteupMeta[] {
   return readAll().map(strip);
-}
-
-/**
- * Newest writeups first. The home page shows these, so publishing a file under
- * content/writeups is the only step needed to surface it there — there is no
- * hand-maintained "featured" flag that can drift out of date behind the index.
- */
-export function getLatestWriteups(limit = 3): WriteupMeta[] {
-  return readAll().map(strip).slice(0, limit);
 }
 
 export function getWriteup(slug: string): Writeup | null {
