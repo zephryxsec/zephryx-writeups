@@ -99,7 +99,8 @@ lines and key caps. Lines are 1px and corners 6px.
 - **Blocks in a writeup** (`src/lib/blocks.ts`): `:::call` asks the reader a question,
   `:::count` and `:::groups` draw numbers as dots. `[SIEM](word:siem)` opens a meaning
   from `src/lib/words.ts`. A heading that ends in `{Short name}` gets that name in the
-  contents. The FortiGate writeup uses all of them.
+  contents. The FortiGate writeup uses all of them. Every writeup has an "In short", a few
+  words to tap and one call, whose answer must not be in the "In short" above it.
 - **They work without JavaScript**: the call is `<details>` and a meaning is a `popover`.
   Controls that do need it are `js-only`.
 - **Each writeup is also plain text** at `/<id>.txt` (`src/app/[file]/route.ts` and

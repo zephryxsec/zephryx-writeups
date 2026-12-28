@@ -10,11 +10,15 @@ excerpt: 'The password-reset OTP check lived entirely in a JSON response the cli
 id: 'otp-bypass'
 topics: ['Web']
 question: 'The code was wrong, and the app still let me in. How?'
+short:
+  What happened: 'On a crypto exchange, a wrong code still opened the password reset form.'
+  Why it worked: 'The server checked the code, but the browser decided what happens next.'
+  What to fix: 'The server has to remember the result itself, and check it again at every step.'
 ---
 
-Not every bypass needs a clever payload. This one needed a proxy, some patience,
+Not every bypass needs a clever payload. This one needed a [proxy](word:proxy), some patience,
 and a target whose password-reset flow trusted the client to be honest about
-whether an OTP check had actually passed.
+whether an [OTP](word:otp) check had actually passed.
 
 > Program note: found on a private HackerOne engagement against a crypto
 > trading platform. Target anonymised at my discretion; reported and
@@ -28,9 +32,9 @@ touching anything automated.
 
 The login form was the obvious first target. It wasn't cooperative — a
 handful of manual bypass attempts later, the server cut me off outright.
-Rather than fight a rate limiter, I went looking for a second door.
+Rather than fight a [rate limiter](word:rate-limit), I went looking for a second door.
 
-## The reset flow, and an anomaly worth noting
+## The reset flow, and an anomaly worth noting {The reset flow}
 
 Password reset asked for a registered email, then sent a one-time code. First
 pass, I requested a code and submitted a deliberately wrong one just to see
@@ -51,9 +55,21 @@ history.
 
 ![Response to a correct OTP: code 0, error_code "0", no error message. This is the template.](/writeups/otp-verification-bypass-crypto-exchange/02-correct-otp-response.png)
 
+:::call The wrong code gets 3332, the right code gets 0. What do you try next?
+- Guess codes until one works.
+  Slow, and easy to block.
+  The server had already cut me off once, at the login form.
+- Change the request on its way out.
+  The server still says no.
+  It knows which code it sent, and it checks that well.
+- Change the answer on its way back.
+  That is the one.
+  If the browser goes by this answer, it will believe any answer that arrives.
+:::
+
 Same shape as the failure response, same fields, just zeroed out. That
 symmetry is the whole vulnerability: if success and failure are just two
-values of the same JSON body, whoever controls that body controls which one
+values of the same [JSON](word:json) body, whoever controls that body controls which one
 the client believes.
 
 ## The swap
@@ -85,12 +101,12 @@ The OTP check itself was fine. What broke was everything *downstream* of
 it: the application treated a JSON field in an HTTP response as the
 authoritative record of "this user proved they own the mailbox," instead of
 tying that fact to something the client can't rewrite — a signed, single-use,
-server-issued token minted only at the moment the code was actually verified
+server-issued [token](word:signed-token) minted only at the moment the code was actually verified
 against the stored value.
 
 Anyone sitting in the request path — a proxy, a malicious extension, a
 compromised network — can forge that field. This is textbook OWASP A01
-Broken Access Control, and it maps cleanly onto MITRE's
+[Broken Access Control](word:broken-access-control), and it maps cleanly onto MITRE's
 **T1556.006 — Modify Authentication Process: Multi-Factor Authentication**:
 the technique doesn't crack the second factor, it breaks the mechanism that
 decides whether the second factor was ever actually checked.

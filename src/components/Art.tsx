@@ -17,12 +17,12 @@ const ART: Record<string, { says: string; art: ReactNode }> = {
     )),
   },
   'ad-kill-chain': {
-    says: 'Six rules in a chain. Five fired and one stayed quiet',
+    says: 'Seven rules in a chain. Five fired, the first and the last stayed quiet',
     art: (
       <g stroke="currentColor" strokeWidth="1.6">
         <path d="M12 36H208" />
-        {Array.from({ length: 6 }, (_, i) => (
-          <circle key={i} cx={12 + i * 39.2} cy="36" r="10" fill={i ? 'currentColor' : 'var(--color-void)'} />
+        {Array.from({ length: 7 }, (_, i) => (
+          <circle key={i} cx={(12 + i * 32.7).toFixed(1)} cy="36" r="10" fill={i % 6 ? 'currentColor' : 'var(--color-void)'} />
         ))}
       </g>
     ),

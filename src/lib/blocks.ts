@@ -11,7 +11,7 @@ import type { TokenizerAndRendererExtension } from 'marked';
  *     :::                                  :::                     :::
  *
  * `call` is a question before the text answers it. `count` is one row of dots for
- * each number, with a line after the limit. `groups` is one column for each number,
+ * each number, with a line after the limit. Without a limit a row breaks after 20. `groups` is one column for each number,
  * as many dots high. The numbers have to come from the writeup.
  */
 export type Block =
@@ -78,7 +78,8 @@ function html(block: Block): string {
     return figure(`<div class="fig-groups">${columns.join('')}</div>`, block.caption);
   }
   const { limit, rows, caption } = block;
-  const wide = Math.max(...rows.map((row) => row.n), limit === null ? 0 : limit + 2);
+  const most = Math.max(...rows.map((row) => row.n));
+  const wide = limit === null ? Math.min(20, most) : Math.max(most, limit + 2);
   return figure(
     `<div class="fig-count" style="--wide:${wide}">${rows
       .map(({ name, n }) => {

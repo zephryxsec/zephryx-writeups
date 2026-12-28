@@ -335,6 +335,7 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .prose li > :is(p, ul, ol, figure) + *, .prose li > :is(ul, ol) { margin-top: 0.8em; }
 .prose code { padding: 0.08em 0.3em; border-radius: 3px; background: var(--color-surface); font-family: var(--font-mono); font-size: 0.88em; overflow-wrap: anywhere; }
 .prose :is(h2, h3) code { padding: 0; background: none; font-size: 1em; }
+.prose .term code { padding: 0; background: none; }
 .prose blockquote { padding-top: 20px; border-top: 1px solid var(--color-line); font-size: 15px; line-height: 1.6; }
 .pg .prose blockquote p { color: var(--color-ink-dim); }
 .prose blockquote > * + * { margin-top: 1em; }

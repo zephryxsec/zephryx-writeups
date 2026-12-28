@@ -41,7 +41,7 @@ export default function HomePage() {
 
   const inside = (w: WriteupMeta) => {
     const rules = detections.filter((d) => d.writeup === w.slug).length;
-    if (rules) return `${rules} rule${rules === 1 ? '' : 's'}`;
+    if (rules) return `${rules} rule${rules === 1 ? '' : 's'} to copy`;
     return w.screenshots ? `${w.screenshots} screenshots` : '';
   };
   const text = `curl ${SITE.url}/${open.id}.txt`;
