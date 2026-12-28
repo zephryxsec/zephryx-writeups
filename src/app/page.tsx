@@ -21,14 +21,18 @@ function labRule(slug: string): LabRule {
     if (!value) throw new Error(`The home page cannot find ${pattern} in the rule "${slug}".`);
     return value;
   };
+  // One ticket only alerts by itself when the counting rule says so.
+  find(/generate: (true)/);
   return {
     href: `/detections/${slug}/`,
     event: find(/EventID: (\d+)/),
-    encryption: find(/TicketEncryptionType: '(0x17)'/),
+    encryption: find(/TicketEncryptionType:\s+- '(0x17)'/),
     status: find(/Status: '(0x0)'/),
     field: find(/field: (\w+)/),
     gte: Number(find(/gte: (\d+)/)),
     minutes: Number(find(/timespan: (\d+)m/)),
+    one: find(/^level: (\w+)$/m),
+    many: find(/gte: \d+\nlevel: (\w+)$/m),
   };
 }
 

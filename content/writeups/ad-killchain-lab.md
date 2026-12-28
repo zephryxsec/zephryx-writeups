@@ -7,13 +7,13 @@ difficulty: 'Hard'
 techniques: ['T1558.003', 'T1558.004', 'T1550.002', 'T1021.002', 'T1047', 'T1003.006', 'T1558.001']
 tags: ['active-directory', 'kerberos', 'lateral-movement', 'dcsync', 'sigma', 'detection-engineering', 'purple-team']
 excerpt: 'Every detection I had written up to this point covered one technique in isolation. So I built a small AD lab, ran a full attack chain end to end — Kerberoasting through Golden Ticket — and wrote a rule for each stage.'
-corrected: '2026-12-26'
+corrected: '2026-12-28'
 id: 'ad-kill-chain'
 topics: ['Active Directory']
-question: 'Seven rules, replayed on recorded attacks. Which two stayed quiet?'
+question: 'Seven rules, replayed on recorded attacks. How many missed their own attack at first?'
 short:
   What I built: 'Seven detection rules, one for each step of an attack on a small Active Directory lab.'
-  What fired: 'Five of the seven alert on public attack recordings. Kerberoasting and golden ticket stay quiet.'
+  What fired: 'After fixes, every rule alerts on at least one recorded attack. Some versions of the attacks still get past.'
   Which one to trust: 'The DCSync rule. Leave out your domain controllers and sync accounts, and it can only mean one thing.'
 ---
 
@@ -52,10 +52,13 @@ GetUserSPNs.py lab.local/j.patel:'Winter2025!' -dc-ip 10.10.10.10 -request
 ```
 
 Every request like this generates a **4769** on the DC with
-`TicketEncryptionType 0x17`. One or two of those a day is nothing. A single
-account pulling eight or more in a five-minute window is a tool, not a
-workday — that's rule 1,
-[`kerberoasting.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/1-credential-access/kerberoasting.yml).
+`TicketEncryptionType 0x17`. One is enough for an attacker who picks the right
+account, so rule 1,
+[`kerberoasting.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/1-credential-access/kerberoasting.yml),
+gives a medium alert for each one. A single account asking for five or more
+different services in a five-minute window is a tool, not a workday, and that
+gives a high alert. Services that really still need RC4 go on a list you fill in
+yourself.
 
 ### AS-REP roasting
 
@@ -156,16 +159,19 @@ mimikatz "kerberos::golden /user:anyone /domain:lab.local /sid:S-1-5-21-... /krb
 ```
 
 A forged TGT built this way gets used directly, no matching TGT request ever
-having actually happened on a DC. The detail worth catching: a lot of
-forging tooling still defaults to RC4 encryption for the ticket even when a
-domain's functional level should mean AES everywhere. Rule 7,
+having actually happened on a DC. The detail worth catching is the domain name.
+A real domain controller writes it in capitals, `LAB.LOCAL`. Mimikatz copies it
+exactly as typed, and the command above types `lab.local`. When the forged
+ticket is used to ask for a service, the **4769** on the DC carries that
+spelling. Rule 7,
 [`golden-ticket.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/3-domain-dominance/golden-ticket.yml),
-flags exactly that — an RC4-encrypted service ticket against `krbtgt`
-itself. I'm upfront in the rule description that this is the weakest
-detection in the pack: it misses anything forged with AES-aware tooling, and
-it's useless if your domain hasn't disabled RC4 already. Still worth having,
-because "weak signal" beats "no signal" for the stage that actually matters
-most.
+looks for small letters in `TargetDomainName`, whatever encryption the ticket
+uses.
+
+This is still the weakest rule in the pack. It catches a careless Mimikatz user.
+Rubeus and Impacket's `ticketer.py` always write capitals, and anyone can type
+capitals in Mimikatz. An alert is worth checking at once, but silence does not
+mean there is no golden ticket.
 
 ## What actually fired, and what didn't {What fired, what didn't}
 
@@ -176,7 +182,7 @@ most.
 - The log source. Is that event switched on?
   Start here.
   My domain controller was not writing Kerberos ticket events at all.
-- The threshold. Eight tickets may be too many.
+- The threshold. It may be set too high.
   That changes nothing.
   With no events, there is nothing to count.
 :::
@@ -212,25 +218,44 @@ published:
 - **DCSync** wanted both GUIDs in one 4662 event. On two public recordings of a
   real DCSync it matched nothing.
 
-All three are fixed. Replaying the rules on two public sets of recordings,
+All three were fixed. Replaying the rules on two public sets of recordings,
 [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) and
 [EVTX-to-MITRE-Attack](https://github.com/mdecrevoisier/EVTX-to-MITRE-Attack),
-shows where they stand now:
+showed where they stood that day:
 
-- **Fire on the recorded attack:** AS-REP roasting, pass-the-hash, remote
+- **Fired on the recorded attack:** AS-REP roasting, pass-the-hash, remote
   service creation, WMI and DCSync.
-- **Kerberoasting** sees the ticket but does not alert. The attacker in the
-  recording asked for one, and the rule waits for eight.
-- **Golden ticket** misses the recorded one. Its tickets use AES and the rule
-  looks for RC4.
+- **Kerberoasting** saw the ticket but did not alert. The attacker in the
+  recording asked for one, and the rule waited for eight.
+- **Golden ticket** missed the recorded one. Its tickets use AES and the rule
+  looked for RC4. That makes four of the seven that missed their own attack as
+  first published.
 - **The Impacket check** has only been tested on events made with Impacket's own
   naming code. No recording of it was found.
 
+### Update, 28 December 2026
+
+The last two now fire as well. I added a third set of recordings,
+[OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets), for these
+two rules only.
+
+- **Kerberoasting** alerts on a single ticket now. The rule always saw it, but in
+  Sigma a rule that feeds a counting rule stays silent unless you add
+  `generate: true`. The new set also had a second attack, which took tickets for
+  exactly five services. So the limit for the high alert went from eight to five.
+- **Golden ticket** looks at how the domain name is written. It fires on all 8
+  forged-ticket requests in the one recording I found, and on none of the 172
+  other tickets, which come from five lab domains.
+
 :::count
-The rule waits for: 8
-The attacker asked for: 1
-Why Kerberoasting stayed quiet: it counts the different RC4 tickets one account asks for in five minutes.
+The old limit: 8
+The second attacker took: 5
+Why eight was too many: the rule counts the different services one account asks for in five minutes.
 :::
+
+What still gets past: Kerberoasting that asks for AES tickets, and golden
+tickets made with Rubeus or Impacket. I replayed the rules as database searches,
+not inside Splunk, and could not measure false alarms on a real company network.
 
 ## Why publish the whole chain together instead of one rule at a time {Why one pack}
 
