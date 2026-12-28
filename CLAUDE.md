@@ -149,6 +149,7 @@ lines and key caps. Lines are 1px and corners 6px.
 - `npm run lint` is not usable — there's no ESLint config, so `next lint`
   drops into an interactive setup prompt. Use `npx tsc --noEmit` plus
   `npm run build`.
-- The CSP is `default-src 'self'`. Any external script, font or analytics
+- The CSP is `default-src 'self'`, plus `static.cloudflareinsights.com` for scripts: the
+  owner allowed Cloudflare Web Analytics on 28 December 2026. Any other external script, font or analytics
   origin needs `public/_headers` widened first, and that should be a
   deliberate decision rather than a fix for a broken embed.
