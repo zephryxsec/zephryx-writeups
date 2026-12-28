@@ -5,13 +5,10 @@ import { useRouter } from 'next/navigation';
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { changeSize, useKeys } from '@/lib/prefs';
 import { SITE } from '@/lib/site';
-import type { TocEntry } from '@/lib/toc';
+import { type Place, readPlaces, savePlace } from '@/lib/reading';
+import type { ReaderPart, TocEntry } from '@/lib/toc';
 import Icon from './Icon';
-import { KeyList, ThemeButton } from './Keys';
-
-/** One block on the rail stands for about this many words. */
-const WORDS_PER_BLOCK = 50;
-const MOST_BLOCKS = 24;
+import { KeyHint, KeyList, ThemeButton } from './Keys';
 
 /** The next Tab goes on from this heading, not from where the reader was before. */
 function land(heading: HTMLElement) {
@@ -20,57 +17,89 @@ function land(heading: HTMLElement) {
 }
 
 /**
- * The reading page around a writeup or a rule: a bar that stays on screen, a rail
- * with one row of blocks per section, and the text. Without JavaScript the text, the
- * rail and the Contents list all still work; the rest of the bar is hidden.
+ * The reading page around a writeup or a rule: a bar that stays on screen with one
+ * piece of the progress line for each section, the contents on the left, and the text.
+ * Without JavaScript the text and both contents lists still work; the rest of the bar
+ * is hidden.
+ *
+ * With `slug` it remembers where the reader stopped and offers to go on from there.
  */
 export default function Reader({
   title,
   minutes,
   toc,
-  words,
+  parts,
+  slug,
+  asks,
   children,
 }: {
   title: string;
   minutes: number;
   toc: TocEntry[];
-  /** Words in each h2 section, in the order of `toc`. */
-  words: number[];
+  parts: ReaderPart[];
+  slug?: string;
+  /** Whether the text asks a question, which the number keys can answer. */
+  asks?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
   const bar = useRef<HTMLElement>(null);
   const text = useRef<HTMLElement>(null);
   const contents = useRef<HTMLDetailsElement>(null);
+  const rail = useRef<HTMLElement>(null);
   const [at, setAt] = useState(-1);
   const [left, setLeft] = useState(minutes);
   const [focus, setFocus] = useState(false);
-  const sections = toc.filter((entry) => entry.depth === 2);
+  const [stop, setStop] = useState<Place | null>(null);
+  const saved = useRef('');
 
-  /** Where the reader is: the progress line, the section name, the lit paragraph. */
+  /** Where the reader is: the progress line, the section name, the saved place, the lit paragraph. */
   const update = useCallback(() => {
     const el = text.current;
-    if (!el || !bar.current) return;
+    const body = el?.querySelector('[data-body]');
+    if (!el || !body || !bar.current) return;
     const vh = window.innerHeight;
-    const { top, height } = el.getBoundingClientRect();
-    const done = Math.min(1, Math.max(0, -top / Math.max(1, height - vh)));
-    bar.current.style.setProperty('--done', done.toFixed(4));
-    setLeft(Math.ceil(minutes * (1 - done)));
-    setAt([...el.querySelectorAll('.prose > h2')].filter((h) => h.getBoundingClientRect().top < vh * 0.4).length - 1);
+    const line = vh * 0.45;
+    const { top, bottom } = body.getBoundingClientRect();
+    const tops = parts.map(({ id }) => (id ? (document.getElementById(id)?.getBoundingClientRect().top ?? bottom) : top));
+    const ended = bottom <= vh;
+    const now = ended ? parts.length - 1 : tops.filter((y) => y < line).length - 1;
+    const share = ended ? 1 : now < 0 ? 0 : Math.min(1, (line - tops[now]) / Math.max(1, (tops[now + 1] ?? bottom) - tops[now]));
+    const all = parts.reduce((sum, part) => sum + part.words, 0);
+    const read = (parts.slice(0, Math.max(0, now)).reduce((sum, part) => sum + part.words, 0) + (parts[now]?.words ?? 0) * share) / all;
+    const minutesLeft = Math.ceil(minutes * (1 - read));
+    bar.current.style.setProperty('--part', `${(share * 100).toFixed(1)}%`);
+    setLeft(minutesLeft);
+    setAt(now);
+
+    // A reader who is asked where to go on has not moved yet, so the old place stays.
+    const id = parts[now]?.id;
+    if (slug && (ended || (id && now >= parts.findIndex((part) => part.id === stop?.id)))) {
+      const place = ended || !id ? null : { id, name: parts[now].name, left: minutesLeft, done: Math.round(read * 100) };
+      const key = JSON.stringify(place);
+      if (key !== saved.current) savePlace(slug, place);
+      saved.current = key;
+    }
 
     let near: Element | null = null;
     if (focus) {
-      const line = vh * 0.42;
+      const eye = vh * 0.42;
       let least = Infinity;
       for (const block of el.querySelectorAll('.prose > *')) {
         const box = block.getBoundingClientRect();
-        const far = Math.max(box.top - line, line - box.bottom, 0);
+        const far = Math.max(box.top - eye, eye - box.bottom, 0);
         if (far < least) [near, least] = [block, far];
       }
     }
     for (const block of el.querySelectorAll('[data-lit]')) if (block !== near) block.removeAttribute('data-lit');
     near?.setAttribute('data-lit', '');
-  }, [focus, minutes]);
+  }, [focus, minutes, parts, slug, stop]);
+
+  useEffect(() => {
+    if (!slug || window.location.hash || window.scrollY > 100) return;
+    const place = readPlaces()[slug];
+    if (place && document.getElementById(place.id)) setStop(place);
+  }, [slug]);
 
   useEffect(() => {
     let frame = 0;
@@ -123,6 +152,8 @@ export default function Reader({
   };
   const flipContents = () => {
     const list = contents.current;
+    // On a wide screen the contents are always there, on the left.
+    if (rail.current?.offsetParent) return (rail.current.querySelector<HTMLElement>('[aria-current]') ?? rail.current.querySelector('a'))?.focus();
     if (!list) return;
     if (list.open) return shut();
     list.open = true;
@@ -136,6 +167,21 @@ export default function Reader({
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, []);
+
+  const resume = () => {
+    const to = stop && document.getElementById(stop.id);
+    if (!to) return;
+    setStop(null);
+    // Once the strip is gone, so the heading lands where it should.
+    requestAnimationFrame(() => {
+      router.push(`#${stop.id}`);
+      land(to);
+    });
+  };
+  const restart = () => {
+    if (slug) savePlace(slug, null);
+    setStop(null);
+  };
 
   const flipFocus = () => setFocus((on) => !on);
   const bigger = () => changeSize(1);
@@ -160,30 +206,25 @@ export default function Reader({
         <div>
           <Link href="/" className="bar-home" aria-label={`${SITE.domain}, home`}>
             <Icon name="back" />
-            <span>{SITE.domain}</span>
+            <span>{SITE.short}</span>
           </Link>
-          <p className="rd-now">
-            <b>{at < 0 ? title : sections[at]?.text}</b>
-            <span>{left ? `${left} min left` : 'The end'}</span>
-          </p>
+          <p className="rd-now">{parts[at]?.id ? parts[at].name : title}</p>
+          <p className="rd-left js-only">{left ? `${left} min left` : 'The end'}</p>
           <div className="bar-icons">
-            {sections.length > 1 ? (
+            {toc.length > 1 ? (
               <details ref={contents} className="rd-toc">
-                <summary className="cb cb--word" data-tip="Contents" data-key="c">
-                  Contents
-                </summary>
+                <summary className="cb cb--word">Contents</summary>
                 <nav aria-label="Contents">
                   <ol>
-                    {toc.map(({ id, text: name, depth, n }) => (
+                    {toc.map(({ id, text: full, name, depth }) => (
                       <li key={id}>
                         <a
                           href={`#${id}`}
                           className={depth === 3 ? 'is-sub' : undefined}
-                          aria-current={id === sections[at]?.id ? 'location' : undefined}
+                          aria-current={id === parts[at]?.id ? 'location' : undefined}
                           onClick={shut}
                         >
-                          {n ? <span>{n}</span> : null}
-                          {name}
+                          {name ?? full}
                         </a>
                       </li>
                     ))}
@@ -214,6 +255,7 @@ export default function Reader({
                 { k: 'k', label: 'Previous section', run: back },
                 { k: 'c', label: 'Contents', run: flipContents },
                 { k: 'f', label: 'Focus on one paragraph', run: flipFocus, on: focus },
+                ...(asks ? [{ k: '1-3', label: 'Answer the question' }] : []),
                 { k: '+', label: 'Bigger text', run: bigger },
                 { k: '-', label: 'Smaller text', run: smaller },
               ]}
@@ -221,22 +263,44 @@ export default function Reader({
             <ThemeButton />
           </div>
         </div>
+        <div className="rd-line" aria-hidden="true">
+          {parts.map(({ id, words }, i) => (
+            <i key={id ?? 'start'} style={{ flexGrow: words }} data-state={i < at ? 'done' : i === at ? 'now' : undefined} />
+          ))}
+        </div>
       </header>
 
-      <div className="rd-page">
-        {/* The same links as the Contents list, so only that one is read out. */}
-        <div className="rd-rail" aria-hidden="true">
-          <ol>
-            {sections.map(({ id, text: name }, i) => (
-              <li key={id}>
-                <a href={`#${id}`} tabIndex={-1} data-at={i === at || undefined}>
-                  <i style={{ width: 8 * Math.min(MOST_BLOCKS, Math.max(1, Math.round(words[i] / WORDS_PER_BLOCK))) }} />
-                  <span>{name}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
+      {stop ? (
+        <div className="rd-back" role="region" aria-label="Where you stopped">
+          <p>Welcome back. You stopped at “{stop.name}”.</p>
+          <div>
+            <button type="button" className="pg-btn" onClick={resume}>
+              Continue there
+            </button>
+            <button type="button" className="pg-btn pg-btn--line" onClick={restart}>
+              Start again
+            </button>
+          </div>
         </div>
+      ) : null}
+
+      <div className="rd-page">
+        {parts.length > 1 ? (
+          <nav ref={rail} className="rd-rail" aria-label="Contents">
+            <ol>
+              {parts.map(({ id, name }, i) => (
+                <li key={id ?? 'start'}>
+                  <a href={`#${id ?? 'text'}`} data-done={i < at || undefined} aria-current={i === at ? 'location' : undefined}>
+                    {name}
+                  </a>
+                </li>
+              ))}
+            </ol>
+            <KeyHint>
+              <kbd>j</kbd> next part, <kbd>k</kbd> back.
+            </KeyHint>
+          </nav>
+        ) : null}
         <article ref={text} id="text" tabIndex={-1}>
           {children}
         </article>

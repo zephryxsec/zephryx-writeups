@@ -1,0 +1,129 @@
+/* ============================================================
+   The home page, prefix `hm-`: an open case to decide, the writeups by their question,
+   and one rule to beat. Buttons are `pg-btn` from pages.css.
+   ============================================================ */
+
+.hm-thin { display: none; }
+.hm-buttons { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px; }
+@keyframes hm-in { from { opacity: 0; transform: translateY(8px); } }
+.hm-in { animation: hm-in 0.4s ease-out; }
+
+.hm-open { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 0 48px; align-items: end; padding: clamp(28px, 4vw, 56px) var(--page-g) clamp(28px, 3.4vw, 48px); }
+
+/* ---- The open case ---- */
+.hm-case { display: grid; grid-template-columns: minmax(0, 1fr) 400px; padding: 0 var(--page-g); border-block: 1px solid var(--color-line); }
+/* OpenCase.tsx draws the small version under 620px, so the height has to change there too. */
+.hm-scene { container-type: inline-size; }
+.hm-scene > div { height: 196px; }
+@container (min-width: 620px) { .hm-scene > div { height: 550px; } }
+.hm-scene svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.hm-scene text { font: 13.5px var(--font-mono); font-variant-ligatures: none; paint-order: stroke; stroke: var(--color-void); stroke-width: 9; stroke-linejoin: round; }
+/* The dots wait for the script that sends them. If it does not come, they show anyway. */
+:root[data-js] .hm-late { animation: hm-late 5s step-end; }
+@keyframes hm-late { from { opacity: 0; } }
+.hm-ask { display: flex; flex-direction: column; justify-content: center; padding: 40px 0 40px 44px; border-left: 1px solid var(--color-line); }
+.hm-ask > div { display: flex; flex-direction: column; gap: 18px; }
+.pg .hm-ask p { margin: 0; }
+.pg .hm-ask .is-ink { color: var(--color-ink); }
+.pg .hm-ask h2 { font-size: 36px; line-height: 1.08; }
+.hm-ask h2:focus { outline: none; }
+.hm-ask .pg-btn { flex: 1 1 auto; padding-inline: 16px; white-space: nowrap; }
+
+/* ---- The writeups ---- */
+.hm-list { padding: clamp(56px, 7vw, 104px) var(--page-g) clamp(64px, 8vw, 120px); scroll-margin-top: 0; }
+.hm-listhead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 48px; }
+.pg :is(.hm-list, .hm-lab) h2 { font-size: clamp(32px, 3.6vw, 48px); line-height: 1.05; }
+.hm-cont { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; max-width: 520px; padding: 6px 0; font-size: 15px; line-height: 1.4; animation: hm-in 0.4s ease-out; }
+.hm-cont > span + span, .hm-cont span > span { color: var(--color-ink-dim); }
+.hm-cont:hover > span:first-child { text-decoration: underline; text-decoration-color: var(--color-red-core); text-underline-offset: 5px; }
+.hm-cont::after { content: ''; grid-area: 2 / 1 / 3 / -1; height: 3px; background: var(--color-line); }
+.hm-cont i { z-index: 1; grid-area: 2 / 1 / 3 / -1; height: 3px; background: var(--color-red-core); }
+.hm-chips { display: flex; gap: 8px; padding-block: 28px 32px; overflow-x: auto; scrollbar-width: none; }
+.hm-chips button { display: inline-flex; flex: none; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 1px solid var(--color-line); border-radius: 6px; font: 550 15px/1.4 var(--font-sans); cursor: pointer; }
+.hm-chips button:focus-visible { outline-offset: -4px; }
+.hm-chips button:hover { border-color: var(--color-ink); background: var(--color-abyss); }
+.hm-chips button[aria-pressed='true'] { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-void); }
+.hm-chips span { opacity: 0.75; }
+:root:not([data-js]) .hm-list ul { margin-top: 32px; }
+
+/* The title is the link and it covers the whole row. */
+.hm-list li { position: relative; display: grid; grid-template-columns: 270px minmax(0, 1fr) 170px; gap: 16px 56px; align-items: center; padding-block: 34px; border-top: 1px solid var(--color-line); }
+.hm-art { width: 220px; max-width: 100%; color: var(--color-ink-dim); transition: color 0.2s; }
+.hm-list li:hover .hm-art { color: var(--color-ink); }
+.pg .hm-list h3 { font-size: 27px; line-height: 1.2; letter-spacing: -0.03em; }
+.hm-list h3 a::after { content: ''; position: absolute; inset: 0; }
+.hm-list li:hover h3 a { text-decoration: underline; text-decoration-color: var(--color-red-core); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.pg .hm-list h3 + p { margin-top: 10px; }
+.hm-meta { display: flex; flex-direction: column; font-size: 15px; line-height: 1.6; }
+.hm-meta b { font-weight: 550; color: var(--color-ink); }
+
+/* ---- The rule to beat ---- */
+.hm-lab, .hm-text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 72px; padding-inline: var(--page-g); }
+.hm-lab { padding-block: clamp(48px, 6vw, 88px); border-block: 1px solid var(--color-line); background: var(--color-abyss); }
+.hm-lab > div { display: flex; flex-direction: column; gap: 28px; }
+.hm-lab h2 + p { margin-top: 16px; }
+.hm-slots { position: relative; display: grid; gap: 8px; padding-top: 34px; }
+.hm-slots i { height: 84px; border: 1px solid var(--color-edge); border-radius: 3px; transition: background 0.15s; }
+.hm-slots i[data-on] { border-color: var(--color-ink); background: var(--color-ink); }
+.hm-slots[data-state='fires'] i[data-on] { border-color: var(--color-red-core); background: var(--color-red-core); }
+.hm-slots[data-state='missed'] i[data-on] { background: none; }
+.hm-slots span { position: absolute; top: 0; bottom: -8px; padding-left: 10px; border-left: 2px dashed var(--color-ink); font: 13.5px/1.5 var(--font-mono); white-space: nowrap; }
+.hm-range { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
+.hm-range b { font: 600 20px/1.3 var(--font-mono); }
+.hm-range input { grid-column: 1 / -1; width: 100%; height: 44px; accent-color: var(--color-red-core); cursor: pointer; }
+.pg #hm-enc { margin-bottom: 10px; color: var(--color-ink); }
+.hm-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hm-verdict { min-height: 150px; }
+.pg .hm-verdict p:first-child { display: flex; align-items: center; gap: 16px; font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; color: var(--color-ink); }
+.hm-verdict p:first-child::before { content: ''; flex: none; width: 20px; height: 20px; border: 2px solid var(--color-edge); border-radius: 50%; }
+.hm-verdict p[data-fires]::before { border-color: var(--color-red-core); background: var(--color-red-core); }
+.pg .hm-verdict p + p { margin-top: 12px; }
+.hm-lab dl { border-top: 1px solid var(--color-line); font: 14.5px/1.3 var(--font-mono); }
+.hm-lab dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--color-line); color: var(--color-ink-dim); }
+.hm-lab dl > div[data-hit] { color: var(--color-ink); }
+.hm-lab dt { overflow-wrap: anywhere; }
+.hm-lab dd { flex: none; }
+.hm-lab > div > a { align-self: start; padding: 10px 0; text-decoration: underline; text-decoration-color: var(--color-red-core); text-underline-offset: 6px; }
+.hm-lab > div > a:hover { text-decoration-thickness: 2px; }
+
+/* ---- The plain text version ---- */
+.hm-text { align-items: center; padding-block: clamp(56px, 7vw, 104px); }
+.pg .hm-text h2 { font-size: clamp(28px, 2.8vw, 38px); }
+.hm-text h2 + p { margin-top: 12px; }
+.hm-text > div:last-child { display: flex; border: 1px solid var(--color-edge); border-radius: 6px; overflow: hidden; }
+.hm-text code { flex: 1; padding: 16px 20px; font: 14.5px/1.5 var(--font-mono); overflow-wrap: anywhere; }
+.hm-text .copy { flex: none; min-width: 96px; border: 0; border-left: 1px solid var(--color-edge); border-radius: 0; }
+.hm-text .copy:focus-visible { outline-offset: -4px; }
+
+/* Beside the question there is only room for the big drawing. */
+@media (max-width: 1140px) {
+  .hm-case { grid-template-columns: minmax(0, 1fr); }
+  .hm-ask { padding: 32px 0 40px; border: solid var(--color-line); border-width: 1px 0 0; }
+  .hm-ask .hm-buttons { max-width: 420px; }
+}
+@media (max-width: 940px) {
+  .hm-open, .hm-lab, .hm-text { grid-template-columns: minmax(0, 1fr); }
+  .hm-open p { margin-top: 20px; }
+  .hm-list li { grid-template-columns: 120px minmax(0, 1fr); gap: 12px 24px; align-items: start; }
+  .pg .hm-list h3 { font-size: 22px; }
+  .hm-meta { grid-column: 2; }
+}
+@media (max-width: 560px) {
+  .hm-wide { display: none; }
+  .hm-thin { display: block; }
+  .hm-open { padding-block: 12px 18px; }
+  .pg .hm-open h1 { font-size: 31px; line-height: 1.06; }
+  .hm-open p { margin-top: 10px; font-size: 16px; line-height: 1.45; }
+  .hm-ask { padding: 20px 0 26px; }
+  .hm-ask > div { gap: 12px; }
+  .pg .hm-ask h2 { font-size: 28px; }
+  .hm-list { padding-block: 36px 40px; }
+  .pg .hm-list h2 { font-size: 28px; }
+  .hm-cont { width: 100%; }
+  .hm-chips { margin-right: calc(-1 * var(--page-g)); padding-block: 14px 16px; padding-right: var(--page-g); }
+  .hm-slots span { padding: 0 10px 0 0; border: 0; border-right: 2px dashed var(--color-ink); transform: translateX(-100%); }
+  .hm-list li { grid-template-columns: minmax(0, 1fr); padding-block: 22px; }
+  .hm-art { width: 140px; }
+  .hm-meta { grid-column: 1; flex-flow: row wrap; gap: 2px 14px; }
+  .pg .hm-verdict p:first-child { font-size: 34px; }
+}

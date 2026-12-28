@@ -1,129 +1,94 @@
-import Link from 'next/link';
-import { KeyHint } from '@/components/Keys';
-import { getAllDetections } from '@/lib/detections';
+import Art from '@/components/Art';
+import CopyValue from '@/components/CopyValue';
+import OpenCase from '@/components/OpenCase';
+import RuleLab, { type LabRule } from '@/components/RuleLab';
+import WriteupList from '@/components/WriteupList';
+import { getAllDetections, getDetection } from '@/lib/detections';
 import { SITE } from '@/lib/site';
-import { formatDate, getAllWriteups, getWriteup, type WriteupMeta } from '@/lib/writeups';
+import { formatDate, getAllWriteups, TOPICS, type WriteupMeta } from '@/lib/writeups';
 
-/** How many the home page shows. The keys 1 to 5 in Nav open them. */
-const SHOWN = 5;
+/** The writeup behind the open case, and the rule to play against. */
+const CASE = 'fortigate-password-spray-investigation';
+const RULE = 'kerberoasting-bulk-rc4-tickets';
 
-const count = (n: number, one: string) => (n ? [`${n} ${one}${n === 1 ? '' : 's'}`] : []);
+const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
-/** `*...*` in the frontmatter is the part in the red block. */
-function Opening({ of }: { of: WriteupMeta }) {
-  return of.opening.split(/\*([^*]+)\*/).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
+/** The numbers the lab uses, out of the rule file itself. */
+function labRule(slug: string): LabRule {
+  const code = getDetection(slug)?.codeBlocks[0]?.code ?? '';
+  const find = (pattern: RegExp) => {
+    const value = code.match(pattern)?.[1];
+    if (!value) throw new Error(`The home page cannot find ${pattern} in the rule "${slug}".`);
+    return value;
+  };
+  return {
+    href: `/detections/${slug}/`,
+    event: find(/EventID: (\d+)/),
+    encryption: find(/TicketEncryptionType: '(0x17)'/),
+    status: find(/Status: '(0x0)'/),
+    field: find(/field: (\w+)/),
+    gte: Number(find(/gte: (\d+)/)),
+    minutes: Number(find(/timespan: (\d+)m/)),
+  };
 }
 
-/**
- * The landing page is the shelf itself: each writeup's own opening line, the newest
- * one in big type beside a piece of its evidence. All of it comes from the writeups,
- * so publishing a file is the only step, and every number is counted.
- */
+/** The landing page: one open case to decide, every writeup by its question, and one rule to beat. */
 export default function HomePage() {
   const writeups = getAllWriteups();
   const detections = getAllDetections();
-  const [top, ...rest] = writeups.slice(0, SHOWN);
-  const inside = (w: WriteupMeta) =>
-    [...count(w.screenshots, 'screenshot'), ...count(detections.filter((d) => d.writeup === w.slug).length, 'rule')].join(', ');
-  const sections = getWriteup(top.slug)?.toc.filter((entry) => entry.depth === 2) ?? [];
+  const open = writeups.find((w) => w.slug === CASE);
+  if (!open) throw new Error(`The home page needs the writeup "${CASE}".`);
+
+  const inside = (w: WriteupMeta) => {
+    const rules = detections.filter((d) => d.writeup === w.slug).length;
+    if (rules) return `${rules} rule${rules === 1 ? '' : 's'}`;
+    return w.screenshots ? `${w.screenshots} screenshots` : '';
+  };
+  const text = `curl ${SITE.url}/${open.id}.txt`;
 
   return (
-    <div className="wr-home">
-      <div className="wr-intro">
-        <h1>
-          Cybersecurity writeups <span>by {SITE.parentName}, a SOC analyst by job and a pentester by passion.</span>
-        </h1>
-        <KeyHint>
-          Press <kbd>1</kbd> to <kbd>{Math.min(SHOWN, writeups.length)}</kbd> to open a writeup.
-        </KeyHint>
-      </div>
-
-      <article>
-        {/* The title below links to the same page, so Tab skips this one. */}
-        <p className="wr-big">
-          <Link href={`/writeups/${top.slug}/`} data-n="1" tabIndex={-1}>
-            <Opening of={top} />
-          </Link>
+    <>
+      <header className="hm-open">
+        <h1>Cybersecurity writeups you investigate yourself</h1>
+        <p>
+          By {SITE.parentName}, a SOC analyst by job and a pentester by passion.{' '}
+          <span className="hm-wide">You see the evidence first and make the call. Then you read what really happened.</span>
         </p>
-        <div className="wr-top">
-          <div>
-            <h2>
-              <b aria-hidden="true">1</b>
-              <Link href={`/writeups/${top.slug}/`}>{top.title}</Link>
-            </h2>
-            <p>{top.excerpt}</p>
-            <p className="wr-facts">
-              {top.category}, {formatDate(top.date)}. {inside(top)}
-            </p>
-            <Link href={`/writeups/${top.slug}/`} className="pg-btn">
-              Start reading, {top.readingMinutes} min
-            </Link>
-          </div>
-          {top.evidence ? (
-            <figure className="wr-log">
-              <figcaption>{top.evidence.caption}</figcaption>
-              <table>
-                <thead className="sr-only">
-                  <tr>
-                    {top.evidence.columns.map((c) => (
-                      <th key={c} scope="col">
-                        {c}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {top.evidence.rows.map((row, i) => (
-                    <tr key={i}>
-                      {row.map((cell, j) => (
-                        <td key={j}>{cell}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </figure>
-          ) : (
-            <figure className="wr-log">
-              <figcaption>Inside this one</figcaption>
-              <ol>
-                {sections.map(({ id, text }) => (
-                  <li key={id}>
-                    <Link href={`/writeups/${top.slug}/#${id}`}>{text}</Link>
-                  </li>
-                ))}
-              </ol>
-            </figure>
-          )}
+      </header>
+
+      <OpenCase href={`/writeups/${open.slug}/`} minutes={open.readingMinutes} />
+
+      <WriteupList
+        title={
+          <>
+            {NUMBERS[writeups.length] ?? writeups.length} writeups<span className="hm-wide">, one question each</span>
+          </>
+        }
+        topics={TOPICS.filter((topic) => writeups.some((w) => w.topics.includes(topic)))}
+        rows={writeups.map((w) => ({
+          slug: w.slug,
+          title: w.seoTitle ?? w.title,
+          question: w.question,
+          topics: w.topics,
+          level: `${w.difficulty}, ${w.readingMinutes} min`,
+          date: w.corrected ? `Corrected ${formatDate(w.corrected)}` : formatDate(w.date),
+          inside: inside(w),
+          art: <Art id={w.id} />,
+        }))}
+      />
+
+      <RuleLab rule={labRule(RULE)} />
+
+      <section className="hm-text">
+        <div>
+          <h2>Rather read in your terminal?</h2>
+          <p>Every writeup also comes as plain text.</p>
         </div>
-      </article>
-
-      <div className="wr-rest">
-        {rest.map((w, i) => (
-          <article key={w.slug}>
-            <p className="wr-line">
-              <Opening of={w} />
-            </p>
-            <h2>
-              <b aria-hidden="true">{i + 2}</b>
-              <Link href={`/writeups/${w.slug}/`} data-n={i + 2}>
-                {w.title}
-              </Link>
-            </h2>
-            <p className="wr-facts">
-              {w.category}, {formatDate(w.date)}, {w.readingMinutes} min. {inside(w)}
-            </p>
-          </article>
-        ))}
-      </div>
-
-      {writeups.length > SHOWN ? (
-        <p className="wr-all">
-          <Link href="/writeups/" className="pg-in">
-            All {writeups.length} writeups
-          </Link>
-        </p>
-      ) : null}
-    </div>
+        <div>
+          <code>{text}</code>
+          <CopyValue value={text} label="the command" />
+        </div>
+      </section>
+    </>
   );
 }

@@ -6,7 +6,9 @@ difficulty: 'Medium'
 techniques: ['T1110.003', 'T1110.001', 'T1110.002', 'T1505.003', 'T1548.001']
 tags: ['thm', 'ctf', 'web', 'wordpress', 'privesc']
 excerpt: 'A wordlist hiding inside robots.txt, a WordPress login that never rate-limited Hydra, and an old SUID nmap binary that hands you root the moment you type !sh.'
-opening: 'This was my first proper TryHackMe box that I sat down and did start to finish, no hints, no walkthrough open in another tab.'
+id: 'mr-robot'
+topics: ['Web', 'CTF']
+question: 'Three keys on the box, and the first one is in plain sight. Where do you look?'
 ---
 
 This was my first proper TryHackMe box that I sat down and did start to

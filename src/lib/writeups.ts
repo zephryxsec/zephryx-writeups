@@ -7,6 +7,8 @@ import { scrollableTables } from './tables';
 import { anchoredHeadings, type TocEntry } from './toc';
 import { codeBlockActions, type CodeBlock } from './codeblock';
 import { localImageSize } from './imageSize';
+import { blocks, withoutBlocks } from './blocks';
+import { WORDS } from './words';
 
 // Re-exported so server components can keep importing it from here, while client
 // components import the pure helper directly from '@/lib/format'.
@@ -14,6 +16,10 @@ export { formatDate } from './format';
 export type { TocEntry } from './toc';
 
 const CONTENT_DIR = path.join(process.cwd(), 'content', 'writeups');
+
+/** The buttons above the list on the home page, in this order. */
+export const TOPICS = ['SOC', 'Active Directory', 'Web', 'CTF'] as const;
+export type Topic = (typeof TOPICS)[number];
 
 export type Writeup = {
   slug: string;
@@ -27,13 +33,15 @@ export type Writeup = {
   techniques: string[];
   tags: string[];
   excerpt: string;
-  /**
-   * The line the home page shows in big type, taken word for word from the text.
-   * `*...*` marks the part that goes in the red block.
-   */
-  opening: string;
-  /** A few real rows from the writeup's own evidence, for the top of the home page. */
-  evidence?: { caption: string; columns: string[]; rows: string[][] };
+  /** Short name: the address of the plain text version, `/<id>.txt`, and its drawing in Art.tsx. */
+  id: string;
+  topics: Topic[];
+  /** What the writeup answers, in one line. The home page and the link to the next one show it. */
+  question: string;
+  /** The answer in short, at the top: a heading and a line or two for each. */
+  short: { name: string; text: string }[];
+  /** The day a mistake in the text was corrected. */
+  corrected?: string;
   /** Counted from the text. */
   screenshots: number;
   readingMinutes: number;
@@ -41,9 +49,13 @@ export type Writeup = {
   html: string;
   /** Section headings of the rendered body, in document order. */
   toc: TocEntry[];
+  /** The words in it that can be tapped, by their key in lib/words.ts. */
+  words: string[];
+  /** The Markdown, for the plain text version. */
+  source: string;
 };
 
-export type WriteupMeta = Omit<Writeup, 'html' | 'toc'>;
+export type WriteupMeta = Omit<Writeup, 'html' | 'toc' | 'words' | 'source'>;
 
 /**
  * Markdown renderer with raw HTML disabled. Content is first-party, but a
@@ -61,14 +73,17 @@ const escapeHtml = (s: string): string =>
  * contents, the block numbering), which a shared instance could leak between
  * files.
  */
-function render(content: string, slug: string): { html: string; toc: TocEntry[] } {
+function render(content: string, slug: string): { html: string; toc: TocEntry[]; words: string[] } {
   const toc: TocEntry[] = [];
+  const words = new Set<string>();
   const codeBlocks: CodeBlock[] = [];
 
   const marked = new Marked({ gfm: true, breaks: false });
   marked.use({
+    extensions: [blocks],
     // Reject script-capable URLs at build time rather than render them.
     walkTokens(token) {
+      if (token.type === 'link' && token.href.startsWith('word:')) return;
       if (token.type === 'link' || token.type === 'image') assertSafeUrl(token.href, `content/writeups/${slug}.md`);
     },
   });
@@ -93,7 +108,15 @@ function render(content: string, slug: string): { html: string; toc: TocEntry[] 
           `<span class="zoom__hint" aria-hidden="true">Tap to enlarge</span></a>${caption}</figure>`
         );
       },
-      heading: anchoredHeadings(toc, content),
+      // `[SIEM](word:siem)` opens its meaning, which WordBoxes puts on the page.
+      link({ href, tokens }) {
+        if (!href.startsWith('word:')) return false;
+        const key = href.slice(5);
+        if (!WORDS[key]) throw new Error(`Writeup "${slug}": there is no word "${key}" in src/lib/words.ts.`);
+        words.add(key);
+        return `<button type="button" class="term" popovertarget="word-${key}">${this.parser.parseInline(tokens)}</button>`;
+      },
+      heading: anchoredHeadings(toc),
       // Commands and payloads here are meant to be lifted, so every block gets
       // a copy control. Most of them are pasted output rather than files
       // though, so a download is only offered where the fence names one.
@@ -101,30 +124,22 @@ function render(content: string, slug: string): { html: string; toc: TocEntry[] 
     },
   });
 
-  return { html: scrollableTables(marked.parse(content) as string), toc };
+  const html = scrollableTables(marked.parse(content) as string);
+  if (html.includes(':::')) throw new Error(`Writeup "${slug}" has a ::: block that does not open and close on its own lines.`);
+  return { html, toc, words: [...words] };
 }
 
-/** Only the words, so line breaks and markup do not matter. */
-const wordsOf = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ');
-
-/** The home page sets this line in big type, so it has to be there, be short, and be a real quote. */
-function readOpening(value: unknown, content: string, slug: string): string {
-  const opening = String(value ?? '').trim();
-  if (!opening || opening.length > 200) {
-    throw new Error(`Writeup "${slug}" needs an \`opening\`: a line or two from its text (200 characters at most) for the home page.`);
+/** What the home page needs. Without it a writeup would have no row there. */
+function readRow(data: Record<string, unknown>, slug: string): Pick<Writeup, 'id' | 'topics' | 'question'> {
+  const id = String(data.id ?? '');
+  if (!slugPattern.test(id)) throw new Error(`Writeup "${slug}" needs an \`id\`: a short name in lowercase-kebab-case.`);
+  const topics = TOPICS.filter((topic) => Array.isArray(data.topics) && data.topics.includes(topic));
+  if (!topics.length || topics.length !== (data.topics as unknown[]).length) {
+    throw new Error(`Writeup "${slug}" needs \`topics\`, from: ${TOPICS.join(', ')}.`);
   }
-  if (wordsOf(content).includes(wordsOf(opening))) return opening;
-  throw new Error(`Writeup "${slug}": its \`opening\` is not in its text, word for word.`);
-}
-
-function readEvidence(value: unknown, slug: string): Writeup['evidence'] {
-  if (!value) return undefined;
-  const { caption, columns, rows } = value as Record<string, unknown>;
-  const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
-  const evidence = { caption: String(caption ?? ''), columns: list(columns), rows: (Array.isArray(rows) ? rows : []).map(list) };
-  const wide = evidence.columns.length;
-  if (evidence.caption && wide && evidence.rows.length && evidence.rows.every((r) => r.length === wide)) return evidence;
-  throw new Error(`Writeup "${slug}": \`evidence\` needs a caption, columns, and rows as wide as the columns.`);
+  const question = String(data.question ?? '').trim();
+  if (!question || question.length > 100) throw new Error(`Writeup "${slug}" needs a \`question\` of 100 characters at most.`);
+  return { id, topics, question };
 }
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -154,8 +169,8 @@ function readAll(): Writeup[] {
         },
       );
 
-      const words = content.trim().split(/\s+/).length;
-      const { html, toc } = render(content, slug);
+      const length = withoutBlocks(content).trim().split(/\s+/).length;
+      const { html, toc, words } = render(content, slug);
 
       return {
         slug,
@@ -167,12 +182,15 @@ function readAll(): Writeup[] {
         techniques,
         tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
         excerpt: String(data.excerpt ?? ''),
-        opening: readOpening(data.opening, content, slug),
-        evidence: readEvidence(data.evidence, slug),
+        ...readRow(data, slug),
+        short: Object.entries(data.short ?? {}).map(([name, text]) => ({ name, text: String(text) })),
+        corrected: data.corrected ? String(data.corrected) : undefined,
         screenshots: html.split('<a class="zoom"').length - 1,
-        readingMinutes: Math.max(1, Math.round(words / 220)),
+        readingMinutes: Math.max(1, Math.round(length / 220)),
         html,
         toc,
+        words,
+        source: content,
       };
     })
     // Newest first, and the home page shows them in this order. Same-day posts fall
@@ -180,7 +198,7 @@ function readAll(): Writeup[] {
     .sort((a, b) => (a.date === b.date ? a.slug.localeCompare(b.slug) : a.date < b.date ? 1 : -1));
 }
 
-const strip = ({ html: _html, toc: _toc, ...meta }: Writeup): WriteupMeta => meta;
+const strip = ({ html: _html, toc: _toc, words: _words, source: _source, ...meta }: Writeup): WriteupMeta => meta;
 
 export function getAllWriteups(): WriteupMeta[] {
   return readAll().map(strip);
@@ -196,4 +214,14 @@ export function getAllSlugs(): string[] {
 
 export function getAllTags(): string[] {
   return [...new Set(readAll().flatMap((w) => w.tags))].sort();
+}
+
+/** The next one to read: the next older with a topic of this one, else the next older, and after the oldest the newest again. */
+export function getNext(slug: string): { next: WriteupMeta; topic: Topic | null } | null {
+  const all = getAllWriteups();
+  const at = all.findIndex((w) => w.slug === slug);
+  const others = [...all.slice(at + 1), ...all.slice(0, at)];
+  const same = others.find((w) => w.topics.some((topic) => all[at].topics.includes(topic)));
+  if (same) return { next: same, topic: same.topics.find((topic) => all[at].topics.includes(topic)) ?? null };
+  return others[0] ? { next: others[0], topic: null } : null;
 }

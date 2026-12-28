@@ -7,23 +7,9 @@ difficulty: 'Medium'
 techniques: []
 tags: ['soc-analyst', 'threat-hunting', 'sidecopy', 'reverserat', 'netflow', 'dns', 'ioc', 'india']
 excerpt: 'A new SideCopy campaign hit the news and I checked its IPs and domain against real flow and DNS telemetry, with no endpoint access. No C2 traffic. One noisy DNS client, some SSH sessions, and a botnet pattern that had nothing to do with it. Here is how I separated signal from noise.'
-opening: 'A threat report drops in the morning. By lunch somebody asks the question every SOC gets: *are we seeing this?*'
-evidence:
-  caption: 'DNS log, 12 of the 149 queries'
-  columns: ['Time', 'Client', 'Type', 'Answer']
-  rows:
-    - ['30 Sep 10:40:07', 'client-A', 'OTHERS', 'NXDOMAIN']
-    - ['30 Sep 03:20:38', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 20:50:53', 'client-A', 'NS', 'NXDOMAIN']
-    - ['29 Sep 19:10:13', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 18:20:02', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 17:42:13', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 14:31:18', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 12:40:17', 'client-A', 'OTHERS', 'NXDOMAIN']
-    - ['29 Sep 10:21:34', 'client-A', 'AAAA', 'NXDOMAIN']
-    - ['29 Sep 10:10:06', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 07:40:20', 'client-A', 'A', 'NXDOMAIN']
-    - ['29 Sep 06:12:41', 'client-A', 'A', 'NXDOMAIN']
+id: 'sidecopy'
+topics: ['SOC']
+question: 'One client asked for a malware domain 149 times. Infected, or noise?'
 ---
 
 A threat report drops in the morning. By lunch somebody asks the question every

@@ -73,7 +73,7 @@ function render(
   marked.use({
     renderer: {
       html: () => '',
-      heading: anchoredHeadings(toc, content),
+      heading: anchoredHeadings(toc),
       // Every block here is a rule or a query somebody is meant to deploy, so
       // all of them are offered as files.
       code: codeBlockActions(codeBlocks, { base: slug, download: 'always' }),

@@ -73,30 +73,46 @@ If a route ever needs a permanent redirect (a renamed slug), add
 `REDIRECTS` map pattern in `zephryx.in`'s `worker/index.ts` rather than
 inventing a second mechanism.
 
-## The design: a reader with a hacker's keyboard
+## The design: your call
 
-The owner picked this in December 2026 ("option P"): a quiet reading platform that
-feels techy and a little retro, and still looks like a sibling of `zephryx.in`. The
-fonts are the parent's, JetBrains Mono for headings and Inter for text. They turned
-down pixel and Plex fonts, and a row of key buttons along the bottom.
+The owner picked this on 28 December 2026, after option P (in git history): modern and
+premium, with a small hacker touch and a reader who investigates along. Headings and
+text are Inter. JetBrains Mono is only for machine text: the domain, code, ids, log
+lines and key caps. Lines are 1px and corners 6px.
 
 | File | Holds |
 |---|---|
 | `src/app/globals.css` | Colour tokens for both themes and the amber and green text |
 | `src/app/reader.css` | Bar, icon buttons, keys list, footer, reading page (`rd-`), `.prose` |
-| `src/app/pages.css` | Home (`wr-`), indexes, board, search, 404 (`pg-`) |
+| `src/app/home.css` | Home (`hm-`) |
+| `src/app/pages.css` | Buttons (`pg-btn`), indexes, board, search, 404 (`pg-`, `wr-`) |
 
-- **The home page is the shelf.** Each writeup's own `opening` line, the newest one in
-  big type beside a few real rows of its `evidence`. Nothing on it is written by hand
-  in the page: every line comes from a writeup and every number is counted.
-- **Writeups and rules open in `Reader`**: a bar that stays, a rail with a row of blocks
-  per section (longer row, longer section), time left, Contents, focus mode and text
-  size. Its own bar replaces the site bar, so the text starts high on the screen.
-- `--[ 3 - ` before a section title is printed by `src/lib/toc.ts`. A document that
-  numbers itself ("Finding 1:", "Step 2:", "Stage 3:") gets no second set of numbers.
-  Screen readers skip the mark and the search text leaves it out.
+- **Seven things the owner said yes to, so keep them:** the text is never locked behind
+  a question; on a phone the list of writeups comes early; the reader can go on where
+  they stopped; "In short" at the top; hard words open their meaning; writeups can be
+  chosen by topic, with level and time shown; one next writeup at the end. No popups, no
+  newsletter box, no scroll animation, and not a question at every step.
+- **Every number and drawing is true.** `OpenCase` is drawn from the FortiGate writeup's
+  own counts, `RuleLab` reads its limits out of the published rule and stops the build
+  when it cannot find them, and `Art.tsx` has one drawing for each writeup, made from its
+  finding. A writeup without a drawing stops the build too.
+- **Blocks in a writeup** (`src/lib/blocks.ts`): `:::call` asks the reader a question,
+  `:::count` and `:::groups` draw numbers as dots. `[SIEM](word:siem)` opens a meaning
+  from `src/lib/words.ts`. A heading that ends in `{Short name}` gets that name in the
+  contents. The FortiGate writeup uses all of them.
+- **They work without JavaScript**: the call is `<details>` and a meaning is a `popover`.
+  Controls that do need it are `js-only`.
+- **Each writeup is also plain text** at `/<id>.txt` (`src/app/[file]/route.ts` and
+  `src/lib/plain.ts`), so a new block needs a text version in `blocksAsText`. The command
+  on the page says `https://`, because plain http only answers with a redirect.
+- **The saved place** (`src/lib/reading.ts`) is in `localStorage` only and goes away at
+  the end of the text. The old place stays until the reader has passed it, and an
+  address with a `#` in it wins over it.
+- **Writeups and rules open in `Reader`**: its own bar, a progress line with one piece
+  for each section, as long as its text, and the contents on the left. On a narrow
+  screen the contents are behind a button in the bar.
 - **A rule sits beside the section it came from**, through `section` in the rule's
-  frontmatter. Under 1360px it moves below that section.
+  frontmatter. Under 1240px it moves below that section.
 - **Keys.** `useKeys` in `src/lib/prefs.ts` is the one place that listens. It stays
   quiet while someone types, with a modifier held, and under an open picture. Every key
   has a button that does the same thing, a tooltip that names it, and a row in the keys
@@ -112,8 +128,8 @@ down pixel and Plex fonts, and a row of key buttons along the bottom.
   under it is in view. It really sends the text in its caption, as 8-bit bits on two
   tones, right for 1 and left for 0, so keep the caption and the `text` equal. The 404
   has only noise. It moves for a few seconds and then stops, so it needs no pause button.
-- Red is for buttons, small accents and one marked phrase, not whole sections, and the
-  text on a red button is white. Noise is grey and only signal is red.
+- Red is for buttons, small accents and what the reader should look at, not whole
+  sections, and the text on a red button is white. Noise is grey and only signal is red.
 - Every surface follows the theme. Severity and status colours go on the border,
   with the text on an ink token.
 - No `$` prompts, shell commands as headings, window dots, blinking cursors, glow
@@ -127,8 +143,8 @@ down pixel and Plex fonts, and a row of key buttons along the bottom.
   re-enable it to solve a formatting problem.
 - The build is the validator: a malformed ATT&CK id, an unknown technique, or
   a writeup image pointing at a missing file fails `npm run build` rather than
-  shipping a quiet gap in the coverage matrix. So does an `opening` that is missing or
-  not in the writeup word for word, and a rule's `section` that the writeup lacks.
+  shipping a quiet gap in the coverage matrix. So does a missing `id`, `question` or
+  drawing, an unknown topic or word, and a rule's `section` that the writeup lacks.
 - `npm run lint` is not usable — there's no ESLint config, so `next lint`
   drops into an interactive setup prompt. Use `npx tsc --noEmit` plus
   `npm run build`.

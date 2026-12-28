@@ -132,7 +132,7 @@ export default function ProseBody({ parts, beside = {} }: { parts: BodyPart[]; b
       surface.
     */
     <>
-      <div ref={ref}>
+      <div ref={ref} data-body>
         {parts.map(({ id, html }) => (
           <section key={id ?? 'start'} className={html.startsWith('<h3') ? 'rd-part is-sub' : 'rd-part'}>
             <Part html={html} />

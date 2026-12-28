@@ -79,9 +79,9 @@ export function KeyList({ rows = [] }: { rows?: KeyRow[] }) {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
     // Contents opens in the same corner, so only one of the two is open.
-    for (const other of document.querySelectorAll('details[open]')) other.removeAttribute('open');
+    for (const other of document.querySelectorAll('.rd-toc[open]')) other.removeAttribute('open');
     const otherOpened = (e: Event) => {
-      if ((e.target as HTMLDetailsElement).open) setOpen(false);
+      if ((e.target as Element).matches('.rd-toc[open]')) setOpen(false);
     };
     document.addEventListener('pointerdown', away);
     document.addEventListener('toggle', otherOpened, true);
@@ -162,7 +162,7 @@ export function ThemeButton() {
       data-key="t"
       onClick={flipTheme}
     >
-      <Icon name="moon" />
+      <Icon name="theme" />
     </button>
   );
 }
