@@ -22,8 +22,8 @@ service ticket for each one with RC4 encryption specifically. AES tickets
 are useless offline unless the account's password is already weak — RC4 is
 what actually gets cracked. A real user touches maybe one or two SPNs a day
 as a side effect of normal work. A single account requesting eight or more
-distinct service tickets in RC4 inside a few minutes is a wordlist being run
-against every SPN in the domain, not a workday.
+distinct service tickets in RC4 inside a few minutes is a tool working through
+every SPN in the domain, not a workday.
 
 This is the first rule from the [KillChainSigma](https://github.com/zephryxsec/KillChainSigma)
 pack — the full chain and how each stage was tested is in
@@ -50,7 +50,7 @@ description: |
   what you actually want to crack). A real user touches maybe one or two SPNs
   a day as a side effect of normal work. A single account requesting eight or
   more distinct service tickets in RC4 within a few minutes is not normal
-  work, it's a wordlist.
+  work, it's a tool working through every SPN in the domain.
 author: Zephryx
 date: 2026-08-21
 references:

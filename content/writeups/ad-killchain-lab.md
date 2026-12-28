@@ -49,7 +49,7 @@ GetUserSPNs.py lab.local/j.patel:'Winter2025!' -dc-ip 10.10.10.10 -request
 
 Every request like this generates a **4769** on the DC with
 `TicketEncryptionType 0x17`. One or two of those a day is nothing. A single
-account pulling eight or more in a five-minute window is a wordlist, not a
+account pulling eight or more in a five-minute window is a tool, not a
 workday — that's rule 1,
 [`kerberoasting.yml`](https://github.com/zephryxsec/KillChainSigma/blob/main/rules/1-credential-access/kerberoasting.yml).
 

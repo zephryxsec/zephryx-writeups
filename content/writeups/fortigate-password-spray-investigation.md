@@ -86,7 +86,7 @@ usually cluster like this. But one attacker using a bunch of rented server
 IPs looks exactly like this. It is basically the fingerprint of an automated
 tool, not random internet traffic.
 
-![Each flagged source IP mapped to the same destination in a flow view — nineteen different paths converging on one target.](/writeups/fortigate-password-spray-investigation/04-source-ip-sankey.png)
+![Ten source IPs in the flow view, every one of them going to the same destination.](/writeups/fortigate-password-spray-investigation/04-source-ip-sankey.png)
 
 ## Step 3: Check the alert's own logic, do not just believe it {3. Test the rule itself}
 
